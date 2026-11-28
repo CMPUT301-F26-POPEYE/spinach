@@ -41,6 +41,8 @@ import java.util.Date
  * Editing functionality added with the help of ChatGPT, OpenAI,
  * "CMPUT 301 Update Lottery Listing", November 24, 2026.
  */
+// US 02.04.01, 02.04.02, 02.04.03, 02.04.04, 02.04.05, 02.04.07 and the shared lottery story
+// (the "Let other owners add their campsites" checkbox). Dates are typed as yyyy-MM-dd.
 @Composable
 fun CreateLotteryScreen(campsites: List<Campsite>, userId: String, modifier: Modifier = Modifier, existing: Lottery? = null,onSaved: () -> Unit = {} ) {
 
@@ -48,31 +50,19 @@ fun CreateLotteryScreen(campsites: List<Campsite>, userId: String, modifier: Mod
     val editing = existing != null // checks if we're updating an existing lottery
 
 // Load saved campsites when editing, otherwise start with none selected
-    var selected by remember(existing?.id) {
-        mutableStateOf(existing?.campsites()?.toSet() ?: emptySet<String>())
-    }
+    var selected by remember(existing?.id) {mutableStateOf(existing?.campsites()?.toSet() ?: emptySet<String>()) }
 
 // Fill in the old dates when editing
-    var registrationStart by remember(existing?.id) {
-        mutableStateOf(formatDay(existing?.registrationStart ?: 0L))
-    }
-    var registrationEnd by remember(existing?.id) {
-        mutableStateOf(formatDay(existing?.registrationEnd ?: 0L))
-    }
-    var bookingStart by remember(existing?.id) {
-        mutableStateOf(formatDay(existing?.bookingStart ?: 0L))
-    }
-    var bookingEnd by remember(existing?.id) {
-        mutableStateOf(formatDay(existing?.bookingEnd ?: 0L))
-    }
+    var registrationStart by remember(existing?.id) {mutableStateOf(formatDay(existing?.registrationStart ?: 0L)) }
+    var registrationEnd by remember(existing?.id) {mutableStateOf(formatDay(existing?.registrationEnd ?: 0L)) }
+    var bookingStart by remember(existing?.id) {mutableStateOf(formatDay(existing?.bookingStart ?: 0L)) }
+    var bookingEnd by remember(existing?.id) {mutableStateOf(formatDay(existing?.bookingEnd ?: 0L)) }
 
-    var winners by remember(existing?.id) {
-        mutableStateOf(existing?.winnerCount?.toString() ?: "")
-    }
+    var winners by remember(existing?.id) {mutableStateOf(existing?.winnerCount?.toString() ?: "") }
 
-    var capacity by remember(existing?.id) {
-        mutableStateOf(existing?.waitlistCapacity?.toString() ?: "")
-    }
+    var capacity by remember(existing?.id) {mutableStateOf(existing?.waitlistCapacity?.toString() ?: "") }
+    // Shared lottery: other owners can add their campsites
+    var openToOthers by remember(existing?.id) { mutableStateOf(existing?.openToOtherOwners ?: false) }
 
     var message by remember(existing?.id) { mutableStateOf("") }
     var saving by remember(existing?.id) { mutableStateOf(false) }
@@ -118,6 +108,19 @@ fun CreateLotteryScreen(campsites: List<Campsite>, userId: String, modifier: Mod
         }
 
 
+        // Shared lottery: let other owners add their campsites
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { openToOthers = !openToOthers },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = openToOthers,
+                onCheckedChange = { openToOthers = it }
+            )
+            Text("Let other owners add their campsites")
+        }
         Button(
             enabled = !saving && existing?.drawn != true,
             onClick = {
@@ -141,7 +144,8 @@ fun CreateLotteryScreen(campsites: List<Campsite>, userId: String, modifier: Mod
                             null
                         } else {
                             capacity.toIntOrNull() ?: 0
-                        }
+                        },
+                        openToOtherOwners = openToOthers
                     )
 
                     saving = true // prevent repeated clicks while saving
