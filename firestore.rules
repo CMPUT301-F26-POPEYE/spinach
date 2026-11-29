@@ -126,9 +126,47 @@ service cloud.firestore {
           && request.time.toMillis() >= resource.data.registrationEnd + 86400000;
       }
 
+            // Shared lottery: allow another owner to add one of their campsites.
+            // Only campsiteIds and ownerIds may change.
+            // Created with the help of ChatGPT, OpenAI, November 28, 2026.
+            function addingSharedCampsite() {
+              let oldSites = resource.data.get('campsiteIds', []).toSet();
+              let newSites = request.resource.data.campsiteIds.toSet();
+
+              let oldOwners = resource.data.get('ownerIds', []).toSet();
+              let newOwners = request.resource.data.get('ownerIds', []).toSet();
+
+              // arrayUnion adds a new campsite to the end of the list
+              let lastIndex = request.resource.data.campsiteIds.size() - 1;
+              let addedId = request.resource.data.campsiteIds[lastIndex];
+
+              return resource.data.openToOtherOwners == true
+                && resource.data.drawn == false
+
+                // Don't allow changes to dates, winners, or other settings
+                && onlyChanges(['campsiteIds', 'ownerIds'])
+
+                // Exactly one new campsite, without removing existing ones
+                && newSites.difference(oldSites) == [addedId].toSet()
+                && oldSites.difference(newSites).size() == 0
+                && newSites.size() == oldSites.size() + 1
+                && request.resource.data.campsiteIds.size() == newSites.size()
+
+                // No owners removed; only the signed-in owner may be added
+                && oldOwners.difference(newOwners).size() == 0
+                && newOwners.difference(oldOwners).hasOnly([me()])
+                && request.resource.data.ownerIds.size() == newOwners.size()
+
+                // Verify ownership of the campsite being added
+                && get(
+                  /databases/$(database)/documents/campsites/$(addedId)
+                ).data.ownerId == me();
+            }
+
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.ownerId == me();
-      allow update: if signedIn() && (resource.data.ownerId == me() || joining() || leaving() || declining() || drawing());
+      allow update: if signedIn() && (resource.data.ownerId == me() || joining()|| leaving()|| declining()|| drawing()|| addingSharedCampsite()
+      );
       allow delete: if (signedIn() && resource.data.ownerId == me()) || isAdmin();
     }
 
