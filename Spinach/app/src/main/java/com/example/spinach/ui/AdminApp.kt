@@ -3,7 +3,7 @@ package com.example.spinach.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -184,7 +184,7 @@ private fun AdminCampsitesScreen(modifier: Modifier = Modifier) {
                         Text(campsite.name.ifEmpty { "Unnamed campsite" }, style = MaterialTheme.typography.titleSmall)
                         Text(campsite.location, style = MaterialTheme.typography.bodyMedium)
                         Text("Owner ${campsite.ownerId}", style = MaterialTheme.typography.bodySmall)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { pending = campsite to CampsiteAction.REMOVE_CAMPSITE }) {
                                 Text("Remove campsite")
                             }

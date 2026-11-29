@@ -1,7 +1,7 @@
 package com.example.spinach
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -135,7 +135,7 @@ fun CampsiteDetailsDialog(campsite: Campsite, onDismiss: () -> Unit) {
                 Text("")
                 Text("Rate this campsite")
 
-                Row {
+                FlowRow {
                     (1..5).forEach { star ->
                         TextButton(
                             onClick = { myRating = star }

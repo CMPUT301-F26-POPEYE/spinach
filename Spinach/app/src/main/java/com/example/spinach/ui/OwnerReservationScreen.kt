@@ -2,7 +2,7 @@ package com.example.spinach.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -227,7 +227,7 @@ private fun ReservationCard(
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (reservation.status == ReservationStatus.ACTIVE && onMessage != null || canReject) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (onMessage != null && reservation.entrantId.isNotBlank()) {
                         OutlinedButton(onClick = { onMessage(reservation) }) { Text("Message") }
                     }
