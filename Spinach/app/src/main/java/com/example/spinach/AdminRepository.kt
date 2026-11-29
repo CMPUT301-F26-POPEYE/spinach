@@ -32,6 +32,222 @@ class AdminRepository(
             onResult(snapshot?.toObjects(Campsite::class.java).orEmpty())
         }
 
+
+
+    /**
+     * US 03.09.01 and US 03.10.01
+     *
+     * Listens for ratings and reviews belonging to one campsite.
+     * The admin screen updates automatically when the data changes.
+     *
+     * @param campsiteId ID of the campsite being moderated.
+     * @param onResult Returns the campsite's ratings and reviews.
+     * @param onError Called when Firestore cannot load the data.
+     * @return Listener that should be removed when the screen closes.
+     *
+     * Created with the help of ChatGPT, OpenAI,
+     * "CMPUT 301 Admin Ratings and Reviews",
+     * November 28, 2026.
+     */
+    fun listenCampsiteReviews(
+        campsiteId: String,
+        onResult: (List<Review>) -> Unit,
+        onError: (Exception) -> Unit
+    ): ListenerRegistration {
+        return db.collection("campsites")
+            .document(campsiteId)
+            .collection("reviews") // Reviews belonging to this campsite
+            .addSnapshotListener { snapshot, error ->
+
+                if (error != null) {
+                    onError(error) // Report Firebase errors
+                    return@addSnapshotListener
+                }
+
+                // Convert Firestore documents into Review objects
+                onResult(
+                    snapshot?.toObjects(Review::class.java).orEmpty()
+                )
+            }
+    }
+
+
+
+
+    /**
+     * US 03.09.01
+     *
+     * Removes an inappropriate campsite rating.
+     * The numerical rating is removed from the campsite average,
+     * while the entrant's written review is preserved.
+     *
+     * Both Firestore documents are updated in one transaction.
+     *
+     * @param campsiteId ID of the campsite.
+     * @param reviewId ID of the review being moderated.
+     * @param onDone Returns success or an error.
+     *
+     * Created with the help of ChatGPT, OpenAI,
+     * "CMPUT 301 Admin Ratings and Reviews",
+     * November 28, 2026.
+     */
+    fun removeRating(
+        campsiteId: String,
+        reviewId: String,
+        onDone: (Result<Unit>) -> Unit
+    ) {
+        // Make sure we have valid document IDs
+        if (campsiteId.isBlank() || reviewId.isBlank()) {
+            onDone(
+                Result.failure(
+                    IllegalArgumentException("Missing campsite or review ID")
+                )
+            )
+            return
+        }
+
+        // Reference to the campsite document
+        val campsiteRef = db.collection("campsites")
+            .document(campsiteId)
+
+        // Reference to the entrant's individual review
+        val reviewRef = campsiteRef.collection("reviews")
+            .document(reviewId)
+
+        db.runTransaction { transaction ->
+
+            // Load the campsite and its saved ratings
+            val campsite = transaction.get(campsiteRef)
+                .toObject(Campsite::class.java)
+                ?: throw IllegalArgumentException("Campsite not found")
+
+            // Load the specific rating selected by the admin
+            val review = transaction.get(reviewRef)
+                .toObject(Review::class.java)
+                ?: throw IllegalArgumentException("Rating not found")
+
+            // A rating of 0 means it has already been removed
+            if (review.rating !in 1..5) {
+                throw IllegalArgumentException(
+                    "This rating has already been removed"
+                )
+            }
+
+            // Copy the campsite's current rating list
+            val ratings = campsite.ratings.toMutableList()
+
+            // Remove one matching score, not every identical score
+            val removed = ratings.remove(review.rating.toDouble())
+
+            if (!removed) {
+                throw IllegalStateException(
+                    "Rating missing from campsite summary"
+                )
+            }
+
+            // Update the campsite average data
+            transaction.update(campsiteRef, "ratings", ratings)
+
+            // Clear the rating but keep the written review
+            transaction.update(reviewRef, "rating", 0)
+
+            Unit
+        }
+            .addOnSuccessListener {onDone(Result.success(Unit)) // Rating removed
+            }
+            .addOnFailureListener {onDone(Result.failure(it)) // Show Firebase error
+            }
+    }
+
+
+    /**
+     * US 03.10.01
+     *
+     * Removes an inappropriate written campsite review.
+     * The review's text is deleted, but the entrant's numerical
+     * rating remains unchanged.
+     *
+     * Both Firestore documents are updated in one transaction.
+     *
+     * @param campsiteId ID of the campsite.
+     * @param reviewId ID of the review being moderated.
+     * @param onDone Returns success or an error.
+     *
+     * Created with the help of ChatGPT, OpenAI,
+     * "CMPUT 301 Admin Ratings and Reviews",
+     * November 28, 2026.
+     */
+    fun removeReview(
+        campsiteId: String,
+        reviewId: String,
+        onDone: (Result<Unit>) -> Unit
+    ) {
+        // Check that both IDs are provided
+        if (campsiteId.isBlank() || reviewId.isBlank()) {
+            onDone(
+                Result.failure(
+                    IllegalArgumentException("Missing campsite or review ID")
+                )
+            )
+            return
+        }
+
+        // Find the campsite document
+        val campsiteRef = db.collection("campsites")
+            .document(campsiteId)
+
+        // Find the review document
+        val reviewRef = campsiteRef.collection("reviews")
+            .document(reviewId)
+
+        db.runTransaction { transaction ->
+
+            // Read campsite information
+            val campsite = transaction.get(campsiteRef)
+                .toObject(Campsite::class.java)
+                ?: throw IllegalArgumentException("Campsite not found")
+
+            // Read the review selected by the admin
+            val review = transaction.get(reviewRef)
+                .toObject(Review::class.java)
+                ?: throw IllegalArgumentException("Review not found")
+
+            // Do not remove an already empty review
+            if (review.comment.isBlank()) {
+                throw IllegalArgumentException(
+                    "This review has already been removed"
+                )
+            }
+
+            // Make a copy of the existing written reviews
+            val comments = campsite.reviews.toMutableList()
+
+            // Remove only one matching comment
+            val removed = comments.remove(review.comment)
+
+            if (!removed) {
+                throw IllegalStateException(
+                    "Review missing from campsite summary"
+                )
+            }
+
+            // Update the campsite's list of comments
+            transaction.update(campsiteRef, "reviews", comments)
+
+            // Clear the comment without changing its rating
+            transaction.update(reviewRef, "comment", "")
+
+            Unit
+        }
+            .addOnSuccessListener {
+                onDone(Result.success(Unit)) // Review removed
+            }
+            .addOnFailureListener {
+                onDone(Result.failure(it)) // Report failure
+            }
+    }
+
+
     // US 03.05.01
     fun listenProfiles(
         onResult: (List<ProfileSummary>) -> Unit,

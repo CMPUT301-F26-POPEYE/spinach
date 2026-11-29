@@ -35,12 +35,27 @@ import com.example.spinach.Notification
 import com.example.spinach.NotificationRepository
 import com.example.spinach.NotificationRules
 import com.example.spinach.ProfileSummary
+import com.example.spinach.Review
+import com.google.firebase.firestore.ListenerRegistration
 
+
+
+/**
+ * Lists the screens available to the administrator.
+ *
+ * US 03.09.01 and US 03.10.01:
+ * Includes the campsite rating and review moderation screen.
+ *
+ * Updated with the help of ChatGPT, OpenAI,
+ * "CMPUT 301 Admin Ratings and Reviews",
+ * November 28, 2026.
+ */
 private enum class AdminScreen(val title: String) {
     Home("Admin"),
     Campsites("Campsites"),
     Profiles("Profiles"),
     Images("Images"),
+    RatingsReviews("Ratings and reviews"), // Admin moderation
     Notifications("Notification log"),
     Messages("Message log"),
 }
@@ -64,6 +79,11 @@ fun AdminApp(modifier: Modifier = Modifier) {
             AdminScreen.Campsites -> AdminCampsitesScreen(modifier = Modifier.weight(1f))
             AdminScreen.Profiles -> AdminProfilesScreen(modifier = Modifier.weight(1f))
             AdminScreen.Images -> AdminImagesScreen(modifier = Modifier.weight(1f))
+            // US 03.09.01 and US 03.10.01
+            // US 03.09.01 and US 03.10.01: Admin moderation
+            AdminScreen.RatingsReviews -> AdminRatingsReviewsScreen(
+                modifier = Modifier.weight(1f)
+            )
             AdminScreen.Notifications -> AdminNotificationsScreen(modifier = Modifier.weight(1f))
             AdminScreen.Messages -> AdminMessagesScreen(modifier = Modifier.weight(1f))
         }
@@ -389,7 +409,13 @@ private fun AdminMessagesScreen(modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         error?.let { ScreenMessage("Could not load messages: $it", isError = true) }
         LazyColumn(modifier = Modifier.fillMaxWidth()) {
-            item { Text("All owner messages (${sorted.size})", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp)) }
+            item {
+                Text(
+                    "All owner messages (${sorted.size})",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
             items(sorted) { message ->
                 Card(
                     modifier = Modifier
@@ -399,7 +425,11 @@ private fun AdminMessagesScreen(modifier: Modifier = Modifier) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(message.text)
                         Text(
-                            "${message.campsiteName.ifEmpty { "Campsite" }}: ${message.senderId} to ${message.recipientId}, ${formatDateTime(message.createdAt)}",
+                            "${message.campsiteName.ifEmpty { "Campsite" }}: ${message.senderId} to ${message.recipientId}, ${
+                                formatDateTime(
+                                    message.createdAt
+                                )
+                            }",
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -408,3 +438,285 @@ private fun AdminMessagesScreen(modifier: Modifier = Modifier) {
         }
     }
 }
+
+
+    /**
+     * US 03.09.01 and US 03.10.01
+     *
+     * Displays ratings and written reviews for campsite moderation.
+     * Admins can select a campsite and remove individual ratings
+     * or written reviews that violate application policy.
+     *
+     * Confirmation is required before a removal is performed.
+     *
+     * @param modifier Modifier for the screen layout.
+     *
+     * Created with the help of ChatGPT, OpenAI,
+     * "CMPUT 301 Admin Ratings and Reviews",
+     * November 28, 2026.
+     */
+    @Composable
+    private fun AdminRatingsReviewsScreen(
+        modifier: Modifier = Modifier
+    ) {
+        val repository = remember { AdminRepository() }
+
+        // All campsites available to the admin
+        var campsites by remember { mutableStateOf<List<Campsite>>(emptyList()) }
+
+        // Campsite currently being moderated
+        var selectedCampsite by remember {mutableStateOf<Campsite?>(null) }
+
+        // Individual ratings and reviews for the campsite
+        var reviews by remember { mutableStateOf<List<Review>>(emptyList()) }
+
+        // Feedback displayed to the admin
+        var error by remember { mutableStateOf<String?>(null) }
+
+        var status by remember { mutableStateOf("") }
+        // Prevents repeated removal requests
+        var busy by remember { mutableStateOf(false) }
+
+        // Review and action: true = rating, false = comment
+        var pendingRemoval by remember { mutableStateOf<Pair<Review, Boolean>?>(null) }
+
+        // Load available campsites from Firestore
+        DisposableEffect(Unit) {
+            val listener = repository.listenCampsites(
+                onResult = { campsites = it
+                },
+                onError = {
+                    error = it.message ?: "Could not load campsites"
+                }
+            )
+
+            // Stop listening when leaving the screen
+            onDispose { listener.remove() }
+        }
+
+        // Load reviews whenever the selected campsite changes
+        DisposableEffect(selectedCampsite?.id) {
+            val campsite = selectedCampsite
+
+            reviews = emptyList() // Clear reviews from old campsite
+
+            if (campsite == null) {
+                onDispose { }
+            } else {
+                val listener: ListenerRegistration =
+                    repository.listenCampsiteReviews(
+                        campsiteId = campsite.id,
+                        onResult = {
+                            reviews = it // Automatically refresh the list
+                            error = null
+                        },
+                        onError = {
+                            error = it.message
+                                ?: "Could not load reviews"
+                        }
+                    )
+
+                onDispose {
+                    listener.remove() // Clean up Firestore listener
+                }
+            }
+        }
+
+        Column(modifier = modifier) {
+            Text(
+                text = "Moderate ratings and reviews",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(16.dp)
+            )
+
+            // Show errors or success messages
+            error?.let {
+                ScreenMessage(it, isError = true)
+            }
+
+            if (status.isNotBlank()) {
+                ScreenMessage(status)
+            }
+
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (selectedCampsite == null) {
+
+                    // First display all campsites
+                    item {
+                        Text(
+                            "Select a campsite:",
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
+
+                    if (campsites.isEmpty()) {
+                        item {
+                            Text("No campsites found.")
+                        }
+                    }
+
+                    items(campsites) { campsite ->
+                        OutlinedButton(
+                            onClick = { selectedCampsite = campsite
+                                error = null
+                                status = ""
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp)
+                        ) {
+                            Text(campsite.name.ifBlank {
+                                    "Unnamed campsite"
+                                }
+                            )
+                        }
+                    }
+
+                } else {
+
+                    // Button to return to the campsite list
+                    item {
+                        TextButton(
+                            onClick = {
+                                selectedCampsite = null
+                                reviews = emptyList()
+                                error = null
+                                status = ""
+                            }
+                        ) {
+                            Text("Choose another campsite")
+                        }
+                    }
+
+                    // Show the selected campsite's name
+                    item {
+                        Text(
+                            selectedCampsite?.name.orEmpty(),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
+
+                    // Hide ratings/reviews already removed
+                    val visibleReviews = reviews.filter {
+                        it.rating in 1..5 || it.comment.isNotBlank()
+                    }
+
+                    if (visibleReviews.isEmpty()) {
+                        item {
+                            Text(
+                                "No ratings or reviews to moderate.",
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
+                    }
+
+                    // Display each entrant's rating and written review
+                    items(
+                        visibleReviews,
+                        key = { it.id }
+                    ) { review ->
+
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    horizontal = 16.dp,
+                                    vertical = 4.dp
+                                )
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement =
+                                    Arrangement.spacedBy(8.dp)
+                            ) {
+
+                                // Identify who submitted the content
+                                Text(
+                                    "Reviewer: ${review.authorId}",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+
+                                // US 03.09.01: Remove a numerical rating
+                                if (review.rating in 1..5) {
+                                    Text("Rating: ${review.rating}/5")
+
+                                    OutlinedButton(enabled = !busy, onClick = { pendingRemoval = review to true
+                                        }
+                                    ) { Text("Remove rating")
+                                    }
+                                }
+
+                                // US 03.10.01: Remove a written review
+                                if (review.comment.isNotBlank()) { Text(review.comment)
+
+                                    OutlinedButton(
+                                        enabled = !busy,
+                                        onClick = { pendingRemoval = review to false
+                                        }
+                                    ) { Text("Remove review")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Ask the admin to confirm before removing content
+        val pending = pendingRemoval
+
+        if (pending != null) {
+            val (review, removeRating) = pending
+
+            ConfirmDialog(
+                title = if (removeRating) { "Remove this rating?"
+                } else { "Remove this written review?"
+                },
+                text = if (removeRating) { "This removes the score from the campsite average." } else { "This removes the comment but keeps the rating." },
+
+                confirmLabel = "Remove",
+                onConfirm = {
+                    pendingRemoval = null
+
+                    val campsiteId = selectedCampsite?.id.orEmpty()
+
+                    if (campsiteId.isBlank() || review.id.isBlank()) {
+                        error = "Unable to identify this review"
+                    } else { busy = true // Disable duplicate actions
+                        status = ""
+
+                        // Handle the result of the Firebase operation
+                        val finished: (Result<Unit>) -> Unit = { result ->
+                            busy = false
+
+                            result.fold(
+                                onSuccess = { error = null
+                                    status = if (removeRating) { "Rating removed successfully"
+                                    } else { "Review removed successfully"
+                                    }
+                                },
+                                onFailure = { error = it.message
+                                        ?: "Could not remove content"
+                                }
+                            )
+                        }
+
+                        // Call the correct repository function
+                        if (removeRating) { repository.removeRating(campsiteId,review.id,finished)
+                        } else {
+                            repository.removeReview(campsiteId, review.id, finished)
+                        }
+                    }
+                },
+                onDismiss = {
+                    pendingRemoval = null // Cancel without changing data
+                }
+            )
+        }
+    }
+
+
