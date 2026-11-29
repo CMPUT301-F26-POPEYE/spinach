@@ -1,6 +1,6 @@
 package com.example.spinach
 
-// This code was produced partly by Claude Opus 5.5, 29/11/2026 over the prompt "can you help with US 1.07.02?"
+// This code was produced partly by Claude Opus 5.5, 29/11/2026 over the prompt "can you help with US 1.07.02, specifically, generating the csv file and ensuring it works with the framework set by US 1.05.02?"
 
 /**
  * CancellationConfirmation
