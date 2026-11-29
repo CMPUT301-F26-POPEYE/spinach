@@ -39,6 +39,39 @@ service cloud.firestore {
                           && request.resource.data.ownerId == me())
                     || isAdmin();
       allow delete: if (signedIn() && resource.data.ownerId == me()) || isAdmin();
+
+      // US 03.09.01 and US 03.10.01
+      // Permissions for individual ratings and reviews
+      match /reviews/{entrantId} {
+
+        // Signed-in users can view reviews
+        allow read: if signedIn();
+
+        // Entrants can create their own reviews
+        allow create: if signedIn()
+          && entrantId == me()
+          && request.resource.data.authorId == me()
+          && request.resource.data.campsiteId == campsiteId;
+
+        // Entrants edit their own reviews.
+        // Admins can moderate rating and comment fields only.
+        allow update: if (
+          signedIn()
+          && entrantId == me()
+          && resource.data.authorId == me()
+          && request.resource.data.authorId == me()
+          && request.resource.data.campsiteId == campsiteId
+        ) || (
+          isAdmin()
+          && onlyChanges(['rating', 'comment'])
+          && request.resource.data.authorId == resource.data.authorId
+          && request.resource.data.campsiteId == resource.data.campsiteId
+        );
+
+        // Moderation clears fields instead of deleting documents
+        allow delete: if false;
+      }
+
     }
 
     // US 02.11.01: one document per campsite, written by its owner
