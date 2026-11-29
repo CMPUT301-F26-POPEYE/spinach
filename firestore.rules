@@ -1,0 +1,222 @@
+rules_version = '2';
+
+// Every user signs in anonymously, so request.auth.uid is the id the app uses for a person.
+// An admin is a user with a document at admins/{uid}, created by hand in the Firebase console.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function me() {
+      return request.auth.uid;
+    }
+
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(me()));
+    }
+
+    function onlyChanges(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    function ownsCampsite(campsiteId) {
+      return get(/databases/$(database)/documents/campsites/$(campsiteId)).data.ownerId == me();
+    }
+
+    // US 03.11.01: the app only checks whether its own admin document exists
+    match /admins/{userId} {
+      allow get: if signedIn() && userId == me();
+      allow list, write: if false;
+    }
+
+    // US 02.01.x owner, US 01.01.x search, US 03.01.01 and 03.03.01 admin
+    match /campsites/{campsiteId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.ownerId == me();
+      allow update: if (signedIn() && resource.data.ownerId == me()
+                          && request.resource.data.ownerId == me())
+                    || isAdmin();
+      allow delete: if (signedIn() && resource.data.ownerId == me()) || isAdmin();
+
+      // US 03.09.01 and US 03.10.01
+      // Permissions for individual ratings and reviews
+      match /reviews/{entrantId} {
+
+        // Signed-in users can view reviews
+        allow read: if signedIn();
+
+        // Entrants can create their own reviews
+        allow create: if signedIn()
+          && entrantId == me()
+          && request.resource.data.authorId == me()
+          && request.resource.data.campsiteId == campsiteId;
+
+        // Entrants edit their own reviews.
+        // Admins can moderate rating and comment fields only.
+        allow update: if (
+          signedIn()
+          && entrantId == me()
+          && resource.data.authorId == me()
+          && request.resource.data.authorId == me()
+          && request.resource.data.campsiteId == campsiteId
+        ) || (
+          isAdmin()
+          && onlyChanges(['rating', 'comment'])
+          && request.resource.data.authorId == resource.data.authorId
+          && request.resource.data.campsiteId == resource.data.campsiteId
+        );
+
+        // Moderation clears fields instead of deleting documents
+        allow delete: if false;
+      }
+
+    }
+
+    // US 02.11.01: one document per campsite, written by its owner
+    match /campsiteRules/{campsiteId} {
+      allow read: if signedIn();
+      allow write: if signedIn() && ownsCampsite(campsiteId)
+                   && request.resource.data.ownerId == me();
+    }
+
+    match /lotteries/{lotteryId} {
+      // Entrant joins or leaves (US 01.01.06, 01.02.01, 01.02.02): only their own id changes
+      function joining() {
+        let before = resource.data.waitlist.toSet();
+        let after = request.resource.data.waitlist.toSet();
+        return onlyChanges(['waitlist'])
+          && resource.data.drawn == false
+          && after.difference(before) == [me()].toSet()
+          && before.difference(after).size() == 0
+          && (resource.data.get('waitlistCapacity', null) == null
+              || request.resource.data.waitlist.size() <= resource.data.waitlistCapacity);
+      }
+
+      function leaving() {
+        let before = resource.data.waitlist.toSet();
+        let after = request.resource.data.waitlist.toSet();
+        return onlyChanges(['waitlist'])
+          && resource.data.drawn == false
+          && before.difference(after) == [me()].toSet()
+          && after.difference(before).size() == 0;
+      }
+
+
+    // US 01.04.03: Winners can decline their own win
+    function declining() {
+      let before = resource.data.get('declined', []).toSet();
+      let after = request.resource.data.get('declined', []).toSet();
+
+      return onlyChanges(['declined'])
+        && resource.data.drawn == true
+        && resource.data.winners.hasAny([me()])
+        && !before.hasAny([me()])
+        && after.difference(before) == [me()].toSet()
+        && before.difference(after).size() == 0;
+    }
+
+
+      // US 02.05.01: any phone may run the draw once registration has been over for a day
+      function drawing() {
+        return onlyChanges(['waitlist', 'winners', 'losers', 'drawn'])
+          && resource.data.drawn == false
+          && request.resource.data.drawn == true
+          && request.time.toMillis() >= resource.data.registrationEnd + 86400000;
+      }
+
+            // Shared lottery: allow another owner to add one of their campsites.
+            // Only campsiteIds and ownerIds may change.
+            // Created with the help of ChatGPT, OpenAI, November 28, 2026.
+            function addingSharedCampsite() {
+              let oldSites = resource.data.get('campsiteIds', []).toSet();
+              let newSites = request.resource.data.campsiteIds.toSet();
+
+              let oldOwners = resource.data.get('ownerIds', []).toSet();
+              let newOwners = request.resource.data.get('ownerIds', []).toSet();
+
+              // arrayUnion adds a new campsite to the end of the list
+              let lastIndex = request.resource.data.campsiteIds.size() - 1;
+              let addedId = request.resource.data.campsiteIds[lastIndex];
+
+              return resource.data.openToOtherOwners == true
+                && resource.data.drawn == false
+
+                // Don't allow changes to dates, winners, or other settings
+                && onlyChanges(['campsiteIds', 'ownerIds'])
+
+                // Exactly one new campsite, without removing existing ones
+                && newSites.difference(oldSites) == [addedId].toSet()
+                && oldSites.difference(newSites).size() == 0
+                && newSites.size() == oldSites.size() + 1
+                && request.resource.data.campsiteIds.size() == newSites.size()
+
+                // No owners removed; only the signed-in owner may be added
+                && oldOwners.difference(newOwners).size() == 0
+                && newOwners.difference(oldOwners).hasOnly([me()])
+                && request.resource.data.ownerIds.size() == newOwners.size()
+
+                // Verify ownership of the campsite being added
+                && get(
+                  /databases/$(database)/documents/campsites/$(addedId)
+                ).data.ownerId == me();
+            }
+
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.ownerId == me();
+      allow update: if signedIn() && (resource.data.ownerId == me() || joining()|| leaving()|| declining()|| drawing()|| addingSharedCampsite()
+      );
+      allow delete: if (signedIn() && resource.data.ownerId == me()) || isAdmin();
+    }
+
+    match /reservations/{reservationId} {
+      // Search (US 01.01.x) and booked dates (US 02.06.01) read other people's reservations
+      allow read: if signedIn();
+      // US 01.04.x: only a winner of the lottery can reserve
+      allow create: if signedIn()
+        && request.resource.data.entrantId == me()
+        && request.resource.data.status == 'ACTIVE'
+        && get(/databases/$(database)/documents/lotteries/$(request.resource.data.lotteryId))
+             .data.winners.hasAny([me()])
+        && !get(
+          /databases/$(database)/documents/lotteries/$(request.resource.data.lotteryId)
+        ).data.get('declined', []).hasAny([me()]);
+      // US 01.06.01 entrant cancels, US 02.08.01 owner rejects
+      allow update: if signedIn() && onlyChanges(['status']) && (
+        (resource.data.entrantId == me() && request.resource.data.status == 'CANCELLED')
+        || (resource.data.ownerId == me() && request.resource.data.status == 'REJECTED'));
+      allow delete: if isAdmin();
+    }
+
+    // US 02.10.01 and 02.10.02 owner, US 03.08.01 admin log
+    match /notifications/{notificationId} {
+      allow read: if signedIn() && (resource.data.recipientId == me()
+                                    || resource.data.senderId == me()
+                                    || isAdmin());
+      allow create: if signedIn() && request.resource.data.senderId == me();
+      allow update: if signedIn() && resource.data.recipientId == me() && onlyChanges(['read']);
+      allow delete: if isAdmin();
+    }
+
+    // US 02.12.01 owner, US 03.12.01 admin log
+    match /messages/{messageId} {
+      allow read: if signedIn() && (resource.data.senderId == me()
+                                    || resource.data.recipientId == me()
+                                    || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.senderId == me()
+        && get(/databases/$(database)/documents/reservations/$(request.resource.data.reservationId))
+             .data.ownerId == me();
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // Profiles. Owners read notificationsEnabled before notifying (US 01.10.01).
+    match /users/{userId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && userId == me();
+      allow delete: if signedIn() && (userId == me() || isAdmin());
+    }
+  }
+}

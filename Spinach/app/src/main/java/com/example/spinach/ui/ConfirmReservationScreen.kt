@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.spinach.CampsiteRepository
+import com.example.spinach.CampsiteRulesRepository
 import com.example.spinach.EntrantReservationRepository
 import com.example.spinach.EntrantReservationRules
 import com.example.spinach.Lottery
@@ -31,7 +32,10 @@ import com.example.spinach.Reservation
 import com.example.spinach.ReservationQueries
 import com.example.spinach.ReservationRepository
 import com.example.spinach.ui.theme.SpinachTheme
-
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import com.example.spinach.ExportService
 
 /**
  * ConfirmReservationScreen
@@ -41,6 +45,7 @@ import com.example.spinach.ui.theme.SpinachTheme
  *
  * To cover:
  * - US 01.05.01 As an entrant, I want to receive confirmation of my campsite reservation.
+ * - US 01.05.02 As an entrant, I want to receive confirmation of my campsite reservation by either notification or CSV.
  *
  * @param entrantId The id of the signed-in entrant (the Firebase uid, like ownerId).
  * @param lottery The lottery the entrant won.
@@ -69,18 +74,36 @@ fun ConfirmReservationScreen(
     var booked by remember { mutableStateOf<List<Long>>(emptyList()) }
     var selected by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var rulesAcknowledged by remember { mutableStateOf(false) }
+    var rulesText by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var confirmation by remember { mutableStateOf<String?>(null) }
+    var locations by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var confirmed by remember { mutableStateOf<Reservation?>(null) }
+    var exportStatus by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(ExportService.MIME_TYPE)
+    ) { uri ->
+        val reservation = confirmed
+        if (uri != null && reservation != null) {
+            val csv = ExportService.toCsv(listOf(reservation)) { id -> locations[id].orEmpty() }
+            ExportService.writeTo(context.contentResolver, uri, csv)
+                .onSuccess { exportStatus = "Reservation saved as CSV" }
+                .onFailure { exportStatus = it.message ?: "Could not save the CSV" }
+        }
+    }
 
     // the reservation stores the campsite name, so load the names of the lottery's campsites
     LaunchedEffect(lottery.id) {
-        names = campsiteIds.associateWith { id ->
+        val loaded = campsiteIds.associateWith { id ->
             try {
-                campsiteRepository.getCampsite(id)?.name.orEmpty()
+                campsiteRepository.getCampsite(id)
             } catch (e: Exception) {
-                ""
+                null
             }
         }
+        names = loaded.mapValues { it.value?.name.orEmpty() }
+        locations = loaded.mapValues { it.value?.location.orEmpty() }
     }
 
     // US 02.06.01: dates of the chosen campsite that other reservations already took
@@ -95,6 +118,13 @@ fun ConfirmReservationScreen(
         onDispose { registration.remove() }
     }
 
+    // US 02.11.01: the rules the owner wrote for the chosen campsite
+    DisposableEffect(campsiteId) {
+        rulesText = ""
+        val registration = CampsiteRulesRepository().listen(campsiteId) { rulesText = it?.text.orEmpty() }
+        onDispose { registration.remove() }
+    }
+
     ConfirmReservationContent(
         campsiteIds = campsiteIds,
         names = names,
@@ -103,11 +133,14 @@ fun ConfirmReservationScreen(
             campsiteId = it
             // the dates picked for another campsite may not be free here
             selected = emptySet()
+            // the other campsite has its own rules
+            rulesAcknowledged = false
         },
         days = days,
         bookedDates = booked,
         selectedDays = selected,
         onToggleDay = { day -> selected = if (day in selected) selected - day else selected + day },
+        rulesText = rulesText,
         rulesAcknowledged = rulesAcknowledged,
         onRulesChange = { rulesAcknowledged = it },
         error = error,
@@ -123,6 +156,7 @@ fun ConfirmReservationScreen(
                 result
                     .onSuccess {
                         confirmation = EntrantReservationRules.confirmationMessage(reservation)
+                        confirmed = reservation
                         error = null
                     }
                     .onFailure {
@@ -131,6 +165,8 @@ fun ConfirmReservationScreen(
                     }
             }
         },
+        exportStatus = exportStatus,
+        onExport = { exportLauncher.launch(ExportService.DEFAULT_FILE_NAME) },
         modifier = modifier,
     )
 }
@@ -146,12 +182,15 @@ fun ConfirmReservationContent(
     bookedDates: List<Long>,
     selectedDays: Set<Long>,
     onToggleDay: (Long) -> Unit,
+    rulesText: String,
     rulesAcknowledged: Boolean,
     onRulesChange: (Boolean) -> Unit,
     error: String?,
     confirmation: String?,
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
+    exportStatus: String? = null,
+    onExport: () -> Unit = {},
 ) {
     LazyColumn(modifier = modifier.fillMaxWidth()) {
         item {
@@ -176,6 +215,12 @@ fun ConfirmReservationContent(
                             style = MaterialTheme.typography.titleSmall,
                         )
                         Text(text = confirmation, style = MaterialTheme.typography.bodyMedium)
+                        Button(onClick = onExport, modifier = Modifier.padding(top = 8.dp)) {
+                            Text("Download CSV")
+                        }
+                        if (exportStatus != null) {
+                            Text(text = exportStatus, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }
@@ -235,6 +280,15 @@ fun ConfirmReservationContent(
 
             // US 02.11.01: the entrant must confirm they read the rules
             item {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Text("Campsite rules", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = rulesText.ifBlank { "The owner has not added any rules for this campsite." },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            item {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -283,6 +337,7 @@ private fun ConfirmReservationPreview() {
             bookedDates = listOf(days[1]),
             selectedDays = setOf(days[2], days[3]),
             onToggleDay = {},
+            rulesText = "Quiet hours start at 10 pm. Fires only in the fire pit.",
             rulesAcknowledged = true,
             error = null,
             confirmation = null,

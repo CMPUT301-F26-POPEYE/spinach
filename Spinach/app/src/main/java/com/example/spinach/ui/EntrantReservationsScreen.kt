@@ -1,50 +1,98 @@
 package com.example.spinach.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.spinach.CampsiteRepository
 import com.example.spinach.EntrantReservationRepository
+import com.example.spinach.CancellationConfirmation
+import com.example.spinach.ExportService
 import com.example.spinach.Reservation
 import com.example.spinach.ReservationQueries
+import com.example.spinach.ReservationStatus
 import com.example.spinach.ui.theme.SpinachTheme
 
 
 
 /**
- * EntrantReservationsScreen
- * Lists the entrant's active reservations and lets them cancel one.
+ * Displays the entrant's active and past reservations.
+ * Loads reservations from Firebase and allows active reservartions to be cancelled.
  *
- * To cover:
- * - US 01.06.01 As an entrant, I want to view a list of my active reservations.
- * - US 01.07.01 As an entrant, I want to cancel my campsite reservation.
+ * Covers:
+ * - US 01.06.01: View active reservations.
+ * - US 01.06.02: View past reservations.
+ * - US 01.07.01: Cancel a reservation.
+ * - US 01.07.02: Confirmation of the cancellation, which can be downloaded as a CSV.
  *
- * @param entrantId The id of the signed-in entrant (the Firebase uid, like ownerId).
+ * @param entrantId The ID of the signed-in entrant.
+ * @param modifier Modifier used for the screen layout.
+ * @param repository Repository used to load and cancel reservations.
+ * @param campsiteRepository Used to look up the campsite's location for the CSV.
  */
 @Composable
 fun EntrantReservationsScreen(
     entrantId: String,
     modifier: Modifier = Modifier,
     repository: EntrantReservationRepository = remember { EntrantReservationRepository() },
+    campsiteRepository: CampsiteRepository = remember { CampsiteRepository() },
 ) {
     var reservations by remember { mutableStateOf<List<Reservation>>(emptyList()) }
     var message by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+
+    // This code was produced partly by Claude Opus 5.5, 29/11/2026 over the prompt "can you help with US 1.07.02?"
+    // US 01.07.02: the reservation that was just cancelled, shown as a confirmation
+    var cancelled by remember { mutableStateOf<Reservation?>(null) }
+    var cancelledLocation by remember { mutableStateOf("") }
+    var exportStatus by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(ExportService.MIME_TYPE)
+    ) { uri ->
+        val reservation = cancelled
+        if (uri != null && reservation != null) {
+            val csv = ExportService.toCsv(listOf(reservation)) { cancelledLocation }
+            ExportService.writeTo(context.contentResolver, uri, csv)
+                .onSuccess { exportStatus = "Cancellation saved as CSV" }
+                .onFailure { exportStatus = it.message ?: "Could not save the CSV" }
+        }
+    }
+
+    // the reservation doesn't store the location, so load it for the CSV
+    LaunchedEffect(cancelled?.campsiteId) {
+        val campsiteId = cancelled?.campsiteId.orEmpty()
+        cancelledLocation = ""
+        if (campsiteId.isNotBlank()) {
+            cancelledLocation = try {
+                campsiteRepository.getCampsite(campsiteId)?.location.orEmpty()
+            } catch (e: Exception) {
+                ""
+            }
+        }
+    }
 
     DisposableEffect(entrantId) {
         val registration = repository.listenForEntrant(
@@ -67,7 +115,9 @@ fun EntrantReservationsScreen(
             repository.cancel(reservation, entrantId, ReservationQueries.todayUtcMidnight()) { result ->
                 result
                     .onSuccess {
-                        message = "Reservation cancelled"
+                        cancelled = CancellationConfirmation.cancelledCopy(reservation)
+                        exportStatus = null
+                        message = null
                         error = null
                     }
                     .onFailure {
@@ -76,11 +126,32 @@ fun EntrantReservationsScreen(
                     }
             }
         },
+        cancelled = cancelled,
+        exportStatus = exportStatus,
+        onExport = { exportLauncher.launch(CancellationConfirmation.FILE_NAME) },
+        onDismissCancelled = {
+            cancelled = null
+            exportStatus = null
+        },
         modifier = modifier,
     )
 }
 
-
+/**
+ * Displays active and past reservations in separate sections.
+ * Past reservations are filtered to exclude cancelled and rejected bookings.
+ *
+ * @param reservations List of reservations loaded for the entrant.
+ * @param message Success message to display, if any.
+ * @param error Error message to display, if any.
+ * @param today Current day used to separate active and past reservations.
+ * @param onCancel Called when the entrant chooses to cancel a reservation.
+ * @param modifier Modifier used for the scren layout.
+ * @param cancelled The reservation that was just cancelled, to confirm (US 01.07.02).
+ * @param exportStatus Result of saving the cancellation as a CSV, if any.
+ * @param onExport Called when the entrant chooses to download the cancellation as a CSV.
+ * @param onDismissCancelled Called when the entrant closes the cancellation confirmation.
+ */
 @Composable
 fun EntrantReservationsContent(
     reservations: List<Reservation>,
@@ -89,8 +160,17 @@ fun EntrantReservationsContent(
     today: Long,
     onCancel: (Reservation) -> Unit,
     modifier: Modifier = Modifier,
+    cancelled: Reservation? = null,
+    exportStatus: String? = null,
+    onExport: () -> Unit = {},
+    onDismissCancelled: () -> Unit = {},
 ) {
     val active = remember(reservations, today) { ReservationQueries.active(reservations, today) }
+
+    //past reservations
+    val past = remember(reservations, today) {
+        ReservationQueries.past(reservations, today)
+    }
     // the reservation the entrant tapped Cancel on, while we ask them to confirm
     var toCancel by remember { mutableStateOf<Reservation?>(null) }
 
@@ -113,6 +193,12 @@ fun EntrantReservationsContent(
                 )
             }
         }
+        if (cancelled != null) {
+            // US 01.07.02: the cancellation confirmation
+            item {
+                CancellationCard(cancelled, exportStatus, onExport, onDismissCancelled)
+            }
+        }
 
         item {
             Text(
@@ -133,7 +219,26 @@ fun EntrantReservationsContent(
                 MyReservationCard(reservation, onCancel = { toCancel = reservation })
             }
         }
-    }
+
+
+            item {//US 01.06.02show entrants past reservations
+                Text(text = "Past reservations (${past.size})", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp),
+                )
+            }
+
+            if (past.isEmpty()) {//show message if no past resrervations
+                item {
+                    Text(
+                        text = "You have no past reservations.", modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp,
+                        ),
+                    )
+                }
+            } else {//display each past res using card
+                items(past) { reservation -> PastReservationCard(reservation)
+                }
+            }
+        }
+
 
     toCancel?.let { reservation ->
         AlertDialog(
@@ -161,6 +266,53 @@ fun EntrantReservationsContent(
     }
 }
 
+/**
+ * Confirms a cancellation and lets the entrant download it as a CSV (US 01.07.02).
+ *
+ * @param reservation The reservation that was cancelled.
+ * @param exportStatus Result of saving the CSV, if any.
+ * @param onExport Called when the entrant chooses to download the CSV.
+ * @param onDismiss Called when the entrant closes the confirmation.
+ */
+@Composable
+private fun CancellationCard(
+    reservation: Reservation,
+    exportStatus: String?,
+    onExport: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = CancellationConfirmation.TITLE,
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                text = CancellationConfirmation.message(reservation),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                Button(onClick = onExport) {
+                    Text("Download CSV")
+                }
+                TextButton(onClick = onDismiss, modifier = Modifier.padding(start = 8.dp)) {
+                    Text("Done")
+                }
+            }
+            if (exportStatus != null) {
+                Text(text = exportStatus, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
 @Composable
 private fun MyReservationCard(reservation: Reservation, onCancel: () -> Unit) {
     Card(
@@ -184,6 +336,33 @@ private fun MyReservationCard(reservation: Reservation, onCancel: () -> Unit) {
     }
 }
 
+/**
+ * Displays a past reservation with its campsite name and reserved dates.
+ * Past reservations are read-only and cannot be cancelled.
+ *
+ * @param reservation The past reservation to display.
+ */
+//This function was generated with help of CHATGPT, OpenAI, "CMPUT 301 past reservations implimentation", November 18, 2026
+@Composable
+private fun PastReservationCard(reservation: Reservation) {
+
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+
+            Text(//show campsite name
+                text = reservation.campsiteName.ifEmpty { "Unnamed campsite"
+                }, style = MaterialTheme.typography.titleSmall,
+            )
+
+            Text(//show dates reserved
+                text = ReservationQueries.describeDates(reservation.dates), style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun EntrantReservationsPreview() {
@@ -197,12 +376,35 @@ private fun EntrantReservationsPreview() {
         Reservation(campsiteName = "Pine Ridge", dates = mutableListOf(today + 10 * day)),
     )
     SpinachTheme {
+
+
         EntrantReservationsContent(
             reservations = sample,
             message = null,
             error = null,
             today = today,
             onCancel = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun EntrantReservationsCancelledPreview() {
+    val today = ReservationQueries.todayUtcMidnight()
+    val day = ReservationQueries.DAY_MILLIS
+    SpinachTheme {
+        EntrantReservationsContent(
+            reservations = emptyList(),
+            message = null,
+            error = null,
+            today = today,
+            onCancel = {},
+            cancelled = Reservation(
+                campsiteName = "Lakeside Site 4",
+                dates = mutableListOf(today + 3 * day, today + 4 * day),
+                status = ReservationStatus.CANCELLED,
+            ),
         )
     }
 }
