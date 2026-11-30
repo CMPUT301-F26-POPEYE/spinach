@@ -42,7 +42,8 @@ import kotlinx.coroutines.launch
  * - US 01.13.01: Rate a campsite.
  * - US 01.13.02: Write a campsite review.
  *
- *  Rating and review functionality developed with the help of ChatGPT, OpenAI, "CMPUT 301 Campsite Ratings and Reviews", November 23, 2026.
+ *  Rating and review functionality developed with the help of ChatGPT, OpenAI, "CMPUT 301 Campsite Ratings and Reviews", November 29, 2026.
+ *
  *
  * @param campsite The campsite to show.
  * @param onBack Called when the entrant goes back to the search list (back button or system back).

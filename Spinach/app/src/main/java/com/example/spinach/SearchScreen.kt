@@ -24,8 +24,10 @@ private const val NO_RESULTS = "Sorry, There doesn't seem to be anything matchin
 /**
  * SearchScreen
  * The entrant's search screen. Flow: search bar -> searchCampsites -> filterCampsites (popup filters)
- * -> CampsiteList (summaries) -> tap an item -> CampsiteDetailsDialog (details + join the lottery waiting list).
+ * -> CampsiteList (summaries) -> tap an item -> CampsiteDetailsScreen
  * The list is loaded again whenever the query or the applied filters change.
+ *
+ * The page functionality was modified with the use of Claude using the prompt 'how would i wire this page instead of the popup'
  *
  * To cover:
  * - US 01.01.01 As an entrant, I want to search for campsites.
