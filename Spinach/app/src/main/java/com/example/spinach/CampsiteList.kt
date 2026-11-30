@@ -17,7 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.spinach.ui.AppIcon
-import com.example.spinach.ui.CampScene
+import com.example.spinach.ui.CampsitePhoto
 import com.example.spinach.ui.IconLine
 import com.example.spinach.ui.Pill
 import com.example.spinach.ui.PillTone
@@ -59,8 +59,8 @@ fun CampsiteList(
 @Composable
 fun CampsiteCard(campsite: Campsite, onClick: () -> Unit, modifier: Modifier = Modifier) {
     SpinachCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
-        CampScene(
-            seed = campsite.id,
+        CampsitePhoto(
+            campsite = campsite,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(130.dp),

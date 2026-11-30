@@ -61,5 +61,8 @@ dependencies {
         }
     }
     implementation("com.google.zxing:core:3.5.3")
+    // Loads campsite photos from their links
+    implementation("io.coil-kt.coil3:coil-compose:3.3.0")
+    implementation("io.coil-kt.coil3:coil-network-okhttp:3.3.0")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0") // US 01.12.01 QR scanning
 }
