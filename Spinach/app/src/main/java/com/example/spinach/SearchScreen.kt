@@ -28,6 +28,8 @@ private const val NO_RESULTS = "Sorry, There doesn't seem to be anything matchin
  * waiting list, and reviews).
  * The list is loaded again whenever the query or the applied filters change.
  *
+ * The page functionality was modified with the use of Claude using the prompt 'how would i wire this page instead of the popup'
+ *
  * To cover:
  * - US 01.01.01 As an entrant, I want to search for campsites.
  * - US 01.01.02 As an entrant, I want to filter campsites by location, date, and number of guests.

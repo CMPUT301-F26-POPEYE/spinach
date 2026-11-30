@@ -43,12 +43,14 @@ import kotlinx.coroutines.launch
  * - US 01.13.01: Rate a campsite.
  * - US 01.13.02: Write a campsite review.
  *
- * The ratings and reviews are in ReviewsSection, which also has their AI citations.
+ *  Rating and review functionality developed with the help of ChatGPT, OpenAI, "CMPUT 301 Campsite Ratings and Reviews", November 29, 2026.
+ *  It is now in ReviewsSection, which also has its other AI citations.
  *
  * @param campsite The campsite to show.
- * @param onBack Called when the entrant goes back to the search list (back button or system back).
+ * @param onBack Called when the entrant goes back (back button or system back).
  * @param modifier The modifier for the screen's layout.
  * @param onCampsiteChanged Called with the updated campsite after the entrant saves a review.
+ * @param backLabel The back button's text, which says where it goes.
  */
 @Composable
 fun CampsiteDetailsScreen(
@@ -56,6 +58,7 @@ fun CampsiteDetailsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onCampsiteChanged: (Campsite) -> Unit = {},
+    backLabel: String = "← Back To Campsites",
 ) {
     val context = LocalContext.current
     val entrantId = remember { deviceEntrantId(context) }
@@ -69,7 +72,7 @@ fun CampsiteDetailsScreen(
     // Replaced after a review is saved, to show the new average rating
     var currentCampsite by remember(campsite.id) { mutableStateOf(campsite) }
 
-    // System back gesture/button returns to the list instead of closing the app
+    // System back gesture/button does the same as the back button instead of leaving the screen
     BackHandler(onBack = onBack)
 
     LaunchedEffect(campsite.id) {
@@ -92,7 +95,7 @@ fun CampsiteDetailsScreen(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            TextButton(onClick = onBack) { Text("← Back To Campsites") }
+            TextButton(onClick = onBack) { Text(backLabel) }
         }
         Text(
             text = campsite.name,

@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.spinach.Campsite
-import com.example.spinach.CampsiteDetailsDialog
+import com.example.spinach.CampsiteDetailsScreen
 import com.example.spinach.CampsiteRepository
 import com.example.spinach.QRCodeService
 import com.example.spinach.ScanResult
@@ -35,11 +35,11 @@ import kotlinx.coroutines.launch
  *
  * The camera screen comes from Google's code scanner (Google Play services), so the app needs
  * no camera permission and no camera code of its own. The scanned text is checked by
- * [QRCodeService.resolve]: a matching campsite opens in [CampsiteDetailsDialog], the same
- * popup Search uses, where the entrant can also join its lottery. An unrecognized code or a
+ * [QRCodeService.resolve]: a matching campsite opens in [CampsiteDetailsScreen], the same
+ * page Search uses, where the entrant can also join its lottery. An unrecognized code or a
  * removed campsite shows an error message instead.
  *
- * The entrant is identified by the device ID inside [CampsiteDetailsDialog], so no account
+ * The entrant is identified by the device ID inside [CampsiteDetailsScreen], so no account
  * setup is needed to scan (US 01.09.01).
  *
  * To cover:
@@ -94,6 +94,17 @@ fun ScanQrScreen(modifier: Modifier = Modifier) {
             .addOnFailureListener { message = it.message ?: "Could not open the scanner" }
     }
 
+    val scanned = campsite
+    if (scanned != null) {
+        CampsiteDetailsScreen(
+            campsite = scanned,
+            onBack = { campsite = null },
+            modifier = modifier,
+            backLabel = "← Back To Scan",
+        )
+        return
+    }
+
     Column(
         modifier = modifier.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -105,6 +116,4 @@ fun ScanQrScreen(modifier: Modifier = Modifier) {
         }
         if (message.isNotEmpty()) Text(message)
     }
-
-    campsite?.let { CampsiteDetailsDialog(it) { campsite = null } }
 }
