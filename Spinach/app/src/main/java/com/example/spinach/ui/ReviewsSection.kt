@@ -3,11 +3,8 @@ package com.example.spinach.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -43,9 +40,9 @@ import kotlinx.coroutines.launch
 // This code was produced partly by Claude Opus 5.5, 29/11/2026 over the prompt "only show campsite details and then reviews are in another page"
 
 /**
- * ReviewsScreen
- * The ratings and reviews of one campsite, opened from its details popup. The entrant's own
- * rating and review are at the top, so they can add or change them.
+ * ReviewsSection
+ * The ratings and reviews of one campsite, at the end of CampsiteDetailsScreen. The entrant's
+ * own rating and review come first, so they can add or change them.
  *
  * To cover:
  * - US 01.13.01 As an entrant, I want to give a rating for a campsite.
@@ -60,7 +57,7 @@ import kotlinx.coroutines.launch
  * so the caller can show the new average.
  */
 @Composable
-fun ReviewsScreen(
+fun ReviewsSection(
     campsite: Campsite,
     entrantId: String,
     onCampsiteChanged: (Campsite) -> Unit,
@@ -163,47 +160,39 @@ fun ReviewsContent(
 ) {
     val visible = remember(reviews, entrantId) { ReviewRules.visible(reviews, entrantId) }
 
-    LazyColumn(
+    // Not a LazyColumn, because the details page it is in already scrolls
+    Column(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item {
-            Text(
-                campsite.name.ifEmpty { "Unnamed campsite" },
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(ReviewRules.summary(campsite))
-        }
+        Text(
+            "Ratings and reviews",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(ReviewRules.summary(campsite))
 
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionTitle("Your review")
-                StarPicker(rating = rating, enabled = !busy, onChange = onRatingChange)
-                OutlinedTextField(
-                    value = comment,
-                    onValueChange = onCommentChange,
-                    label = { Text("Comment (optional)") },
-                    minLines = 3,
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Button(
-                    enabled = !busy && ReviewRules.canSubmit(rating, comment, postedComment),
-                    onClick = onSubmit,
-                ) {
-                    Text("Submit review")
-                }
-                if (message.isNotEmpty()) Text(message)
-            }
+        SectionTitle("Your review")
+        StarPicker(rating = rating, enabled = !busy, onChange = onRatingChange)
+        OutlinedTextField(
+            value = comment,
+            onValueChange = onCommentChange,
+            label = { Text("Comment (optional)") },
+            minLines = 3,
+            enabled = !busy,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Button(
+            enabled = !busy && ReviewRules.canSubmit(rating, comment, postedComment),
+            onClick = onSubmit,
+        ) {
+            Text("Submit review")
         }
+        if (message.isNotEmpty()) Text(message)
 
-        item { SectionTitle("All reviews") }
-        if (visible.isEmpty()) {
-            item { Text("No reviews yet") }
-        }
-        items(visible, key = { it.id }) { review ->
+        SectionTitle("All reviews")
+        if (visible.isEmpty()) Text("No reviews yet")
+        visible.forEach { review ->
             ReviewCard(review, isMine = review.authorId == entrantId)
         }
     }

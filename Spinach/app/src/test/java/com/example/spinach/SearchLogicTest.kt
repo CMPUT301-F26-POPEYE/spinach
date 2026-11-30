@@ -210,7 +210,7 @@ class SearchLogicTest {
         assertTrue("Tags: lake, quiet" in detailLines(campsite(tags = listOf("lake", "quiet"))))
     }
 
-    // Reviews are in ReviewsScreen (US 01.13.02)
+    // Reviews are in ReviewsSection (US 01.13.02)
     @Test
     fun detailsDoNotIncludeReviews() {
         val lines = detailLines(campsite(reviews = listOf("Great view")))

@@ -1,7 +1,6 @@
 package com.example.spinach.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,12 +43,10 @@ fun EntrantApp(entrantId: String, modifier: Modifier = Modifier) {
     }
 
     BackHandler(enabled = current != EntrantScreen.Home) { back() }
-    // The Back button does the same as the phone's, so it also leaves a page opened inside a screen
-    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
     Column(modifier = modifier.fillMaxSize()) {
         if (current != EntrantScreen.Home) {
-            TextButton(onClick = { backDispatcher?.onBackPressed() ?: back() }, modifier = Modifier.padding(start = 8.dp)) { Text("Back") }
+            TextButton(onClick = back, modifier = Modifier.padding(start = 8.dp)) { Text("Back") }
         }
         when (current) {
             EntrantScreen.Home -> EntrantHome(onOpen = { screen = it }, modifier = Modifier.weight(1f))

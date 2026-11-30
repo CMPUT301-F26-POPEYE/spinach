@@ -83,10 +83,10 @@ fun summaryLines(campsite: Campsite): List<String> = listOf(
 )
 
 /**
- * The lines shown in the details popup (US 01.01.05). The name is the popup's title, so it is not included.
+ * The lines shown on the details page (US 01.01.05). The name is the page's title, so it is not included.
  *
  * @param campsite The campsite to describe.
- * Reviews are not included, they are in ReviewsScreen.
+ * Reviews are not included, they are in ReviewsSection.
  * @return Location, rating, occupancy, tags (if any), map position and description.
  */
 fun detailLines(campsite: Campsite): List<String> = buildList {
@@ -100,7 +100,7 @@ fun detailLines(campsite: Campsite): List<String> = buildList {
 }
 
 /**
- * The lottery section of the details popup (US 01.01.06, US 01.02.01).
+ * The lottery section of the details page (US 01.01.06, US 01.02.01).
  *
  * @param lottery The active lottery of the campsite.
  * @return When registration closes, the booking period, the number of winners and the waiting list size.
