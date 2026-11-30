@@ -29,6 +29,14 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   await setDoc(doc(db, 'lotteries/L3'), lottery({ drawn: true, winners: ['e1'], losers: ['e2'] }));
   await setDoc(doc(db, 'lotteries/L4'), lottery({ waitlist: ['e1'], waitlistCapacity: 1 }));
   await setDoc(doc(db, 'lotteries/L5'), lottery({}));
+  // Shared lottery story: owner2 has campsites c3 and c4
+  await setDoc(doc(db, 'campsites/c3'), { name: 'Ridge', ownerId: 'owner2', images: [] });
+  await setDoc(doc(db, 'campsites/c4'), { name: 'Creek', ownerId: 'owner2', images: [] });
+  await setDoc(doc(db, 'lotteries/S1'), lottery({ openToOtherOwners: true, ownerIds: [] }));
+  await setDoc(doc(db, 'lotteries/S2'), lottery({ openToOtherOwners: false, ownerIds: [] }));
+  await setDoc(doc(db, 'lotteries/S3'), lottery({ openToOtherOwners: true, ownerIds: [], drawn: true }));
+  await setDoc(doc(db, 'lotteries/S4'), lottery({ openToOtherOwners: true, ownerIds: [] }));
+  await setDoc(doc(db, 'lotteries/L6'), lottery({ waitlist: ['e1', 'e2'], registrationEnd: now - 2 * DAY }));
   const res = { campsiteId: 'c1', campsiteName: 'Lake', lotteryId: 'L3', ownerId: 'owner1', dates: [], rulesAcknowledged: true, createdAt: 1 };
   await setDoc(doc(db, 'reservations/r1'), { ...res, entrantId: 'e1', status: 'ACTIVE' });
   await setDoc(doc(db, 'reservations/r2'), { ...res, entrantId: 'e1', status: 'ACTIVE' });
@@ -39,6 +47,10 @@ await env.withSecurityRulesDisabled(async (ctx) => {
 
 const as = (uid) => env.authenticatedContext(uid).firestore();
 const owner = as('owner1'), e1 = as('e1'), e2 = as('e2'), admin = as('admin1');
+const owner2 = as('owner2');
+// like LotteryRepository.addCampsite
+const addCampsite = (db, lotteryId, campsiteId, uid) =>
+  updateDoc(doc(db, `lotteries/${lotteryId}`), { campsiteIds: arrayUnion(campsiteId), ownerIds: arrayUnion(uid) });
 const anon = env.unauthenticatedContext().firestore();
 
 const checks = [
@@ -67,9 +79,21 @@ const checks = [
   ['cannot join a full waitlist', () => assertFails(updateDoc(doc(e2, 'lotteries/L4'), { waitlist: arrayUnion('e2') }))],
   ['entrant phone runs a due draw (full set like drawDueLotteries)', () => assertSucceeds(
     setDoc(doc(e2, 'lotteries/L2'), lottery({ registrationEnd: now - 2 * DAY, winners: ['e2'], losers: ['e1'], waitlist: [], drawn: true })))],
+  ['entrant phone runs a due draw (update like drawDueLotteries)', () => assertSucceeds(
+    updateDoc(doc(e2, 'lotteries/L6'), { waitlist: [], winners: ['e2'], losers: ['e1'], drawn: true }))],
   ['cannot draw before registration is over', () => assertFails(
     setDoc(doc(e2, 'lotteries/L5'), lottery({ winners: ['e2'], drawn: true })))],
   ['owner edits own lottery', () => assertSucceeds(updateDoc(doc(owner, 'lotteries/L5'), { winnerCount: 3 }))],
+  ['other owner adds own campsite to shared lottery', () => assertSucceeds(addCampsite(owner2, 'S1', 'c3', 'owner2'))],
+  ['other owner adds a second campsite', () => assertSucceeds(addCampsite(owner2, 'S1', 'c4', 'owner2'))],
+  ['cannot add someone else campsite to shared lottery', () => assertFails(addCampsite(e1, 'S1', 'c2', 'e1'))],
+  ['cannot add two campsites in one write', () => assertFails(updateDoc(doc(owner2, 'lotteries/S4'),
+    { campsiteIds: arrayUnion('c3', 'c4'), ownerIds: arrayUnion('owner2') }))],
+  ['cannot add to a lottery that is not shared', () => assertFails(addCampsite(owner2, 'S2', 'c3', 'owner2'))],
+  ['cannot add to a drawn shared lottery', () => assertFails(addCampsite(owner2, 'S3', 'c3', 'owner2'))],
+  ['other owner cannot change other fields', () => assertFails(updateDoc(doc(owner2, 'lotteries/S1'), { winnerCount: 99 }))],
+  ['owner lists shared lotteries', () => assertSucceeds(getDocs(query(collection(owner2, 'lotteries'),
+    where('openToOtherOwners', '==', true), where('drawn', '==', false))))],
   ['entrant lists lotteries they joined', () => assertSucceeds(getDocs(query(collection(e1, 'lotteries'), where('winners', 'array-contains', 'e1'))))],
 
   ['winner reserves', () => assertSucceeds(addDoc(collection(e1, 'reservations'), {
