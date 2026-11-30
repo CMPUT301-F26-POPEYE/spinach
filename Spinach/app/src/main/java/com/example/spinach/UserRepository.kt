@@ -211,6 +211,29 @@ class UserRepository(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         }
     }
 
+    /**
+     * Loads the names of some users, so screens can show names instead of IDs.
+     * A user who doesn't exist gets a blank name. A user whose profile could not be read,
+     * for example offline, is left out so it can be tried again later.
+     *
+     * @param userIds The users to look up.
+     * @param onDone Called with the names that were loaded, by user ID.
+     */
+    fun loadNames(userIds: Collection<String>, onDone: (Map<String, String>) -> Unit) {
+        val ids = userIds.filter { it.isNotBlank() }.distinct()
+        if (ids.isEmpty()) {
+            onDone(emptyMap())
+            return
+        }
+        val reads = ids.map { users.document(it).get() }
+        Tasks.whenAllComplete(reads).addOnCompleteListener {
+            val names = ids.zip(reads)
+                .filter { (_, read) -> read.isSuccessful }
+                .associate { (id, read) -> id to read.result.getString("name").orEmpty() }
+            onDone(names)
+        }
+    }
+
     // ------------------------------------------------------ collaborator lookups
 
     /**

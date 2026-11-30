@@ -12,6 +12,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.example.spinach.CampsiteRepository
 import com.example.spinach.EntrantReservationRepository
 import com.example.spinach.CancellationConfirmation
+import com.example.spinach.EntrantMessageRepository
 import com.example.spinach.ExportService
 import com.example.spinach.Reservation
 import com.example.spinach.ReservationQueries
@@ -46,11 +48,13 @@ import com.example.spinach.ui.theme.SpinachTheme
  * - US 01.06.02: View past reservations.
  * - US 01.07.01: Cancel a reservation.
  * - US 01.07.02: Confirmation of the cancellation, which can be downloaded as a CSV.
+ * - US 01.14.01: Message the campsite owner about one of the entrant's reservations.
  *
  * @param entrantId The ID of the signed-in entrant.
  * @param modifier Modifier used for the screen layout.
  * @param repository Repository used to load and cancel reservations.
  * @param campsiteRepository Used to look up the campsite's location for the CSV.
+ * @param messageRepository Used to send a message to the campsite owner.
  */
 @Composable
 fun EntrantReservationsScreen(
@@ -58,6 +62,7 @@ fun EntrantReservationsScreen(
     modifier: Modifier = Modifier,
     repository: EntrantReservationRepository = remember { EntrantReservationRepository() },
     campsiteRepository: CampsiteRepository = remember { CampsiteRepository() },
+    messageRepository: EntrantMessageRepository = remember { EntrantMessageRepository() },
 ) {
     var reservations by remember { mutableStateOf<List<Reservation>>(emptyList()) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -126,6 +131,18 @@ fun EntrantReservationsScreen(
                     }
             }
         },
+        // This code was produced partly by Claude Sonnet 5.5, 29/11/2026 over the prompt
+        // "help me proof-read this and help with changes"
+        // US 01.14.01: send the message, then tell the dialog how it went
+        onSendMessage = { reservation, text, done ->
+            messageRepository.send(reservation, entrantId, text) { result ->
+                result.onSuccess {
+                    message = "Message sent to the owner"
+                    error = null
+                }
+                done(result)
+            }
+        },
         cancelled = cancelled,
         exportStatus = exportStatus,
         onExport = { exportLauncher.launch(CancellationConfirmation.FILE_NAME) },
@@ -147,6 +164,7 @@ fun EntrantReservationsScreen(
  * @param today Current day used to separate active and past reservations.
  * @param onCancel Called when the entrant chooses to cancel a reservation.
  * @param modifier Modifier used for the scren layout.
+ * @param onSendMessage Called with a reservation, the message text and a callback for the result (US 01.14.01).
  * @param cancelled The reservation that was just cancelled, to confirm (US 01.07.02).
  * @param exportStatus Result of saving the cancellation as a CSV, if any.
  * @param onExport Called when the entrant chooses to download the cancellation as a CSV.
@@ -160,6 +178,7 @@ fun EntrantReservationsContent(
     today: Long,
     onCancel: (Reservation) -> Unit,
     modifier: Modifier = Modifier,
+    onSendMessage: (Reservation, String, (Result<String>) -> Unit) -> Unit = { _, _, _ -> },
     cancelled: Reservation? = null,
     exportStatus: String? = null,
     onExport: () -> Unit = {},
@@ -173,6 +192,8 @@ fun EntrantReservationsContent(
     }
     // the reservation the entrant tapped Cancel on, while we ask them to confirm
     var toCancel by remember { mutableStateOf<Reservation?>(null) }
+    // US 01.14.01: the reservation the entrant tapped Message owner on
+    var toMessage by remember { mutableStateOf<Reservation?>(null) }
 
     LazyColumn(modifier = modifier.fillMaxWidth()) {
         if (error != null) {
@@ -216,28 +237,32 @@ fun EntrantReservationsContent(
             }
         } else {
             items(active) { reservation ->
-                MyReservationCard(reservation, onCancel = { toCancel = reservation })
-            }
-        }
-
-
-            item {//US 01.06.02show entrants past reservations
-                Text(text = "Past reservations (${past.size})", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp),
+                MyReservationCard(
+                    reservation,
+                    onCancel = { toCancel = reservation },
+                    onMessage = { toMessage = reservation },
                 )
             }
+        }
 
-            if (past.isEmpty()) {//show message if no past resrervations
-                item {
-                    Text(
-                        text = "You have no past reservations.", modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp,
-                        ),
-                    )
-                }
-            } else {//display each past res using card
-                items(past) { reservation -> PastReservationCard(reservation)
-                }
+
+        item {//US 01.06.02show entrants past reservations
+            Text(text = "Past reservations (${past.size})", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp),
+            )
+        }
+
+        if (past.isEmpty()) {//show message if no past resrervations
+            item {
+                Text(
+                    text = "You have no past reservations.", modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp,
+                    ),
+                )
+            }
+        } else {//display each past res using card
+            items(past) { reservation -> PastReservationCard(reservation)
             }
         }
+    }
 
 
     toCancel?.let { reservation ->
@@ -264,6 +289,78 @@ fun EntrantReservationsContent(
             },
         )
     }
+
+    toMessage?.let { reservation ->
+        MessageOwnerDialog(
+            reservation = reservation,
+            onSend = { text, done -> onSendMessage(reservation, text, done) },
+            onDismiss = { toMessage = null },
+        )
+    }
+}
+
+/**
+ * A popup where the entrant writes a message to the campsite owner (US 01.14.01).
+ * It closes when the message is sent and shows the error when it is not, for example an empty message.
+ *
+ * @param reservation The reservation the message is about.
+ * @param onSend Called with the text and a callback that receives the result of sending it.
+ * @param onDismiss Called when the popup should close.
+ */
+@Composable
+private fun MessageOwnerDialog(
+    reservation: Reservation,
+    onSend: (String, (Result<String>) -> Unit) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var text by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var sending by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Message the owner") },
+        text = {
+            Column {
+                Text(reservation.campsiteName.ifEmpty { "Unnamed campsite" })
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = {
+                        text = it
+                        error = null
+                    },
+                    label = { Text("Message") },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                )
+                if (error != null) {
+                    Text(text = error.orEmpty(), color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !sending,
+                onClick = {
+                    sending = true
+                    onSend(text) { result ->
+                        sending = false
+                        result
+                            .onSuccess { onDismiss() }
+                            .onFailure { error = it.message ?: "Could not send the message" }
+                    }
+                },
+            ) {
+                Text("Send")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        },
+    )
 }
 
 /**
@@ -314,7 +411,7 @@ private fun CancellationCard(
 }
 
 @Composable
-private fun MyReservationCard(reservation: Reservation, onCancel: () -> Unit) {
+private fun MyReservationCard(reservation: Reservation, onCancel: () -> Unit, onMessage: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -329,8 +426,13 @@ private fun MyReservationCard(reservation: Reservation, onCancel: () -> Unit) {
                 text = ReservationQueries.describeDates(reservation.dates),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            TextButton(onClick = onCancel) {
-                Text("Cancel reservation")
+            FlowRow {
+                TextButton(onClick = onMessage) {
+                    Text("Message owner")
+                }
+                TextButton(onClick = onCancel) {
+                    Text("Cancel reservation")
+                }
             }
         }
     }

@@ -24,8 +24,10 @@ private const val NO_RESULTS = "Sorry, There doesn't seem to be anything matchin
 /**
  * SearchScreen
  * The entrant's search screen. Flow: search bar -> searchCampsites -> filterCampsites (popup filters)
- * -> CampsiteList (summaries) -> tap an item -> CampsiteDetailsDialog (details + join the lottery waiting list).
+ * -> CampsiteList (summaries) -> tap an item -> CampsiteDetailsScreen
  * The list is loaded again whenever the query or the applied filters change.
+ *
+ * The page functionality was modified with the use of Claude using the prompt 'how would i wire this page instead of the popup'
  *
  * To cover:
  * - US 01.01.01 As an entrant, I want to search for campsites.
@@ -65,34 +67,41 @@ fun SearchScreen(modifier: Modifier = Modifier.Companion) {
             message = e.message ?: "Could not load campsites"
         }
     }
+    val current = selected
+    if (current != null) {
+        // Full page instead of a popup
+        CampsiteDetailsScreen(
+            campsite = current,
+            onBack = { selected = null },
+            modifier = modifier,
+        )
+    } else {
+        Column(modifier = modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = { Text("Search campsites") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedButton(
+                    onClick = { showFilters = true },
+                    modifier = Modifier.padding(start = 8.dp),
+                ) { Text(if (filters.isActive) "Filters (on)" else "Filters") }
+            }
 
-    Column(modifier = modifier.padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                label = { Text("Search campsites") },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-            OutlinedButton(
-                onClick = { showFilters = true },
-                modifier = Modifier.padding(start = 8.dp),
-            ) { Text(if (filters.isActive) "Filters (on)" else "Filters") }
+            message?.let { Text(it, modifier = Modifier.padding(top = 8.dp)) }
+
+            CampsiteList(results, onCampsiteClick = { id -> selected = results.find { it.id == id } })
         }
 
-        message?.let { Text(it, modifier = Modifier.padding(top = 8.dp)) }
-
-        CampsiteList(results, onCampsiteClick = { id -> selected = results.find { it.id == id } })
+        if (showFilters) {
+            FilterDialog(
+                filters = filters,
+                onApply = { filters = it; showFilters = false },
+                onDismiss = { showFilters = false },
+            )
+        }
     }
-
-    if (showFilters) {
-        FilterDialog(
-            filters = filters,
-            onApply = { filters = it; showFilters = false },
-            onDismiss = { showFilters = false },
-        )
-    }
-
-    selected?.let { CampsiteDetailsDialog(it) { selected = null } }
 }

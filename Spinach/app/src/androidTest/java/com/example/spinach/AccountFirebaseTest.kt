@@ -116,6 +116,11 @@ class AccountFirebaseTest {
     }
 
     @Test
+    fun newAccount_isNotAnAdminUntilListedInFirebase() {
+        assertFalse(await(accounts.isAdmin(userId)))
+    }
+
+    @Test
     fun registeredDevice_isTheOnlyOneThatCanResumeTheSession() {
         val user = savedUser()
         user.trustDevice("device-a")

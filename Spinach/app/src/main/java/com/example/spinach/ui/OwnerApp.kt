@@ -38,6 +38,7 @@ private sealed interface OwnerScreen {
     data object CreateLottery : OwnerScreen
     data object SharedLotteries : OwnerScreen
     data object SentNotifications : OwnerScreen
+    data object Messages : OwnerScreen
     data object RegisterCampsite : OwnerScreen
     data class EditCampsite(val id: String, val name: String) : OwnerScreen
     data class CampsiteMenu(val id: String, val name: String) : OwnerScreen
@@ -92,6 +93,7 @@ fun OwnerApp(ownerId: String, campsites: List<Campsite>, modifier: Modifier = Mo
                 onCreateLottery = { screen = OwnerScreen.CreateLottery },
                 onSharedLotteries = { screen = OwnerScreen.SharedLotteries },
                 onSentNotifications = { screen = OwnerScreen.SentNotifications },
+                onMessages = { screen = OwnerScreen.Messages },
                 onRegisterCampsite = { screen = OwnerScreen.RegisterCampsite },
                 onOpenLotteries = { screen = OwnerScreen.Lotteries },
 
@@ -103,6 +105,11 @@ fun OwnerApp(ownerId: String, campsites: List<Campsite>, modifier: Modifier = Mo
             )
             OwnerScreen.SentNotifications -> SentNotificationsScreen(
                 senderId = ownerId,
+                modifier = Modifier.weight(1f),
+            )
+            // US 01.14.01: messages entrants sent to this owner
+            OwnerScreen.Messages -> OwnerMessagesScreen(
+                ownerId = ownerId,
                 modifier = Modifier.weight(1f),
             )
             OwnerScreen.CreateLottery -> CreateLotteryScreen(
@@ -193,6 +200,7 @@ private fun OwnerHomeScreen(
     onOpenLotteries: () -> Unit,
     onSharedLotteries: () -> Unit,
     onSentNotifications: () -> Unit,
+    onMessages: () -> Unit,
     onRegisterCampsite: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -230,6 +238,12 @@ private fun OwnerHomeScreen(
         item {
             OutlinedButton(onClick = onSentNotifications, modifier = Modifier.fillMaxWidth()) {
                 Text("Sent notifications")
+            }
+        }
+        // US 01.14.01: messages from entrants
+        item {
+            OutlinedButton(onClick = onMessages, modifier = Modifier.fillMaxWidth()) {
+                Text("Messages from entrants")
             }
         }
         item { Text("My campsites", style = MaterialTheme.typography.titleMedium) }

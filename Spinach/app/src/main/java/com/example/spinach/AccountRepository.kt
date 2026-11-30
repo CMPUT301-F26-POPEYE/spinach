@@ -9,6 +9,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.firestore.FirebaseFirestore
 
 // This code was produced partly by Claude Opus 5.5, 6/11/2026 over the prompt "Here is how I want the login process to go: username/password accounts with an optional device login."
 
@@ -21,7 +22,10 @@ import com.google.firebase.auth.FirebaseAuthUserCollisionException
  * is not a secret. See [loggedInWithPassword]. After logging out, [DeviceAccountStore]
  * supplies the password so a registered device can log in again.
  */
-class AccountRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance()) {
+class AccountRepository(
+    private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
+) {
 
     /** The logged in account's ID, or `null` if nobody is logged in. Same as [User.id]. */
     val currentUserId: String?
@@ -48,6 +52,17 @@ class AccountRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstanc
         auth.signInWithEmailAndPassword(AccountRules.authEmail(username), password)
             .addOnSuccessListener { passwordEntered = true }
 
+    /**
+     * Checks whether an account is an admin, meaning it is listed in the Firestore "admins"
+     * collection (US 03.11.01). Admins are added in the Firebase console, never from the
+     * app, and the Firestore rules use the same list. See [User.syncAdminRole].
+     * @param userId The account's ID. The rules only let an account check itself.
+     */
+    fun isAdmin(userId: String): Task<Boolean> {
+        if (userId.isBlank()) return Tasks.forException(IllegalArgumentException("userId is blank"))
+        return db.collection(ADMINS).document(userId).get().continueWith { it.result.exists() }
+    }
+
     /** Ends the session. The next login needs the password or a passkey login. */
     fun logOut() {
         auth.signOut()
@@ -70,6 +85,7 @@ class AccountRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstanc
 
     companion object {
         private var passwordEntered = false
+        private const val ADMINS = "admins"
 
         /** Turns a failed task's exception into text to show the user. */
         fun errorMessage(e: Exception): String = when (e) {

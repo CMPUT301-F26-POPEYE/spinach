@@ -130,11 +130,43 @@ class AccountRulesTest {
     }
 
     @Test
-    fun adminPassword_onlyTheExactPasswordIsAccepted() {
-        assertNull(AccountRules.adminPasswordError("adminpass"))
-        for (password in listOf("", "wrong", "ADMINPASS", " adminpass")) {
-            assertEquals("Incorrect admin password", AccountRules.adminPasswordError(password))
-        }
+    fun listedAdmin_getsAdminAndOwnerRoles() {
+        val user = User.newAccount("id", "alex", User.Role.ENTRANT)
+
+        assertTrue(user.syncAdminRole(isAdmin = true))
+
+        assertTrue(user.hasRole(User.Role.ADMIN))
+        assertTrue(user.hasRole(User.Role.OWNER))
+        assertTrue(user.hasRole(User.Role.ENTRANT))
+        assertEquals(User.Role.ENTRANT, user.activeRole)
+    }
+
+    @Test
+    fun listedAdmin_needsNoSaveWhenAlreadyAnAdmin() {
+        val user = User.newAccount("id", "alex", User.Role.ENTRANT)
+        user.syncAdminRole(isAdmin = true)
+
+        assertFalse(user.syncAdminRole(isAdmin = true))
+        assertEquals(listOf(User.Role.ENTRANT, User.Role.OWNER, User.Role.ADMIN), user.roles)
+    }
+
+    @Test
+    fun unlistedAccount_losesAdminButKeepsOtherRoles() {
+        val user = User.newAccount("id", "alex", User.Role.ADMIN)
+
+        assertTrue(user.syncAdminRole(isAdmin = false))
+
+        assertFalse(user.hasRole(User.Role.ADMIN))
+        assertTrue(user.hasRole(User.Role.OWNER))
+        assertEquals(User.Role.ENTRANT, user.activeRole)
+    }
+
+    @Test
+    fun unlistedAccount_needsNoSaveWhenNotAnAdmin() {
+        val user = User.newAccount("id", "alex", User.Role.OWNER)
+
+        assertFalse(user.syncAdminRole(isAdmin = false))
+        assertEquals(User.Role.OWNER, user.activeRole)
     }
 
     @Test

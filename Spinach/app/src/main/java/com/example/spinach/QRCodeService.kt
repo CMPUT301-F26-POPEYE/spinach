@@ -24,7 +24,8 @@ import com.google.zxing.qrcode.QRCodeWriter
  * To cover:
  * - US 02.02.01 As a campsite owner, I want the system to generate a unique QR code that
  *   links to the campsite details.
- * - US 01.12.01 (scanning) uses [campsiteIdFrom] to turn a scanned code back into a campsite ID.
+ * - US 01.12.01 As an entrant, I want to view campsite details by scanning the promotional
+ *   QR code. [resolve] turns a scanned code into the matching campsite.
  */
 object QRCodeService {
     private const val PREFIX = "spinach://campsite/"
@@ -83,5 +84,52 @@ object QRCodeService {
             if (matrix[i % width, i / width]) Color.BLACK else Color.WHITE
         }
         return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+    }
+
+    /**
+     * Turns scanned QR code text into the campsite it was made for (US 01.12.01).
+     *
+     * The campsite is loaded through [findCampsite], so tests can pass a fake lookup instead
+     * of Firestore. In the app, pass `CampsiteRepository()::getCampsite`.
+     *
+     * @param scanned The text read from the QR code.
+     * @param findCampsite Loads a campsite by ID, returning null if it doesn't exist.
+     * @return [ScanResult.Found] with the campsite, [ScanResult.NotACampsiteCode] if the code
+     *   isn't one of this app's campsite codes, or [ScanResult.CampsiteRemoved] if the
+     *   campsite no longer exists.
+     * @throws Exception if loading the campsite fails, for example with no network.
+     */
+    suspend fun resolve(scanned: String, findCampsite: suspend (String) -> Campsite?): ScanResult {
+        val id = campsiteIdFrom(scanned) ?: return ScanResult.NotACampsiteCode
+        val campsite = findCampsite(id) ?: return ScanResult.CampsiteRemoved
+        return ScanResult.Found(campsite)
+    }
+}
+
+/**
+ * The outcome of scanning a QR code with [QRCodeService.resolve] (US 01.12.01).
+ */
+sealed interface ScanResult {
+    /** The code belongs to [campsite], so its details can be shown. */
+    data class Found(val campsite: Campsite) : ScanResult
+
+    /** The code isn't a Spinach campsite code, for example a website link. */
+    data object NotACampsiteCode : ScanResult
+
+    /** The code is a Spinach campsite code, but that campsite has been removed. */
+    data object CampsiteRemoved : ScanResult
+
+    companion object {
+        /**
+         * The error message to show for a result, or null when the campsite was found.
+         *
+         * @param result The scan result.
+         * @return A message for the entrant, or null for [Found].
+         */
+        fun errorMessage(result: ScanResult): String? = when (result) {
+            is Found -> null
+            NotACampsiteCode -> "This QR code isn't a Spinach campsite code."
+            CampsiteRemoved -> "This campsite is no longer available."
+        }
     }
 }
