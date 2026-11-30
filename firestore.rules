@@ -25,6 +25,27 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/campsites/$(campsiteId)).data.ownerId == me();
     }
 
+    // An admin removes a rating by setting it to 0 and a comment by clearing it, so an
+    // entrant can't post either of those.
+    function validRating(rating) {
+      return rating is int && rating >= 1 && rating <= 5;
+    }
+
+    function validComment(comment) {
+      return comment is string && comment.size() > 0;
+    }
+
+    // US 01.13.01 and 01.13.02: whether after is before with one old value taken out, if it
+    // was there, and the new value added. Everything else has to stay the same.
+    // The app saves campsite ratings as decimals and review ratings as whole numbers, and
+    // rules don't treat 4 and 4.0 as equal, so use float() on a review's rating first.
+    function replacesOne(before, after, oldValue, newValue) {
+      return after.size() == before.size() + (oldValue in before ? 0 : 1)
+        && after.removeAll([oldValue]) == (oldValue == newValue
+          ? before.removeAll([oldValue])
+          : before.removeAll([oldValue]).concat([newValue]));
+    }
+
     // US 03.11.01: the app only checks whether its own admin document exists
     match /admins/{userId} {
       allow get: if signedIn() && userId == me();
@@ -37,8 +58,36 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.ownerId == me();
       allow update: if (signedIn() && resource.data.ownerId == me()
                           && request.resource.data.ownerId == me())
-                    || isAdmin();
+                    || isAdmin()
+                    || (signedIn() && (savesRating(campsiteId) || savesComment(campsiteId)));
       allow delete: if (signedIn() && resource.data.ownerId == me()) || isAdmin();
+
+      // US 01.13.01: an entrant's rating changes with their review, in one transaction.
+      // get() reads a document before the transaction, and getAfter() reads it after.
+      function savesRating(campsiteId) {
+        let review = /databases/$(database)/documents/campsites/$(campsiteId)/reviews/$(me());
+        return onlyChanges(['ratings'])
+          && existsAfter(review)
+          && validRating(getAfter(review).data.rating)
+          && replacesOne(
+               resource.data.get('ratings', []),
+               request.resource.data.ratings,
+               float(exists(review) ? get(review).data.rating : 0),
+               float(getAfter(review).data.rating));
+      }
+
+      // US 01.13.02: the same for their comment, which needs a saved rating first
+      function savesComment(campsiteId) {
+        let review = /databases/$(database)/documents/campsites/$(campsiteId)/reviews/$(me());
+        return onlyChanges(['reviews'])
+          && exists(review)
+          && validComment(getAfter(review).data.comment)
+          && replacesOne(
+               resource.data.get('reviews', []),
+               request.resource.data.reviews,
+               get(review).data.comment,
+               getAfter(review).data.comment);
+      }
 
       // US 03.09.01 and US 03.10.01
       // Permissions for individual ratings and reviews
@@ -47,11 +96,37 @@ service cloud.firestore {
         // Signed-in users can view reviews
         allow read: if signedIn();
 
-        // Entrants can create their own reviews
+        // A rating or comment can only change together with the campsite's list of them.
+        // Otherwise an entrant could copy someone else's, and saving again would remove it.
+        function ratingMatches(oldRating) {
+          let campsite = /databases/$(database)/documents/campsites/$(campsiteId);
+          let rating = request.resource.data.rating;
+          return validRating(rating)
+            && replacesOne(
+                 get(campsite).data.get('ratings', []),
+                 getAfter(campsite).data.get('ratings', []),
+                 float(oldRating),
+                 float(rating));
+        }
+
+        function commentMatches(oldComment) {
+          let campsite = /databases/$(database)/documents/campsites/$(campsiteId);
+          let comment = request.resource.data.comment;
+          return validComment(comment)
+            && replacesOne(
+                 get(campsite).data.get('reviews', []),
+                 getAfter(campsite).data.get('reviews', []),
+                 oldComment,
+                 comment);
+        }
+
+        // Entrants can create their own reviews, starting with the rating
         allow create: if signedIn()
           && entrantId == me()
           && request.resource.data.authorId == me()
-          && request.resource.data.campsiteId == campsiteId;
+          && request.resource.data.campsiteId == campsiteId
+          && request.resource.data.comment == ''
+          && ratingMatches(0);
 
         // Entrants edit their own reviews.
         // Admins can moderate rating and comment fields only.
@@ -61,6 +136,10 @@ service cloud.firestore {
           && resource.data.authorId == me()
           && request.resource.data.authorId == me()
           && request.resource.data.campsiteId == campsiteId
+          && (request.resource.data.rating == resource.data.rating
+              || ratingMatches(resource.data.rating))
+          && (request.resource.data.comment == resource.data.comment
+              || commentMatches(resource.data.comment))
         ) || (
           isAdmin()
           && onlyChanges(['rating', 'comment'])
