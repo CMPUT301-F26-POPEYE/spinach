@@ -426,7 +426,7 @@ private fun MyReservationCard(reservation: Reservation, onCancel: () -> Unit, on
                 text = ReservationQueries.describeDates(reservation.dates),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Row {
+            FlowRow {
                 TextButton(onClick = onMessage) {
                     Text("Message owner")
                 }
