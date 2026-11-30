@@ -1,5 +1,7 @@
 package com.example.spinach.ui
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -49,10 +51,12 @@ fun CampsiteRulesScreen(
     }
 
     Column(
-        modifier = modifier.padding(16.dp),
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Rules for $campsiteName", style = MaterialTheme.typography.titleMedium)
+        PageTitle("Rules for $campsiteName")
         Text("Entrants must confirm they have read these before they reserve. Leave it empty for no rules.")
         OutlinedTextField(
             value = text,
@@ -63,6 +67,7 @@ fun CampsiteRulesScreen(
         )
         Text("${text.length} / ${RulesPolicy.MAX_LENGTH}", style = MaterialTheme.typography.bodySmall)
         Button(
+            modifier = Modifier.fillMaxWidth(),
             enabled = loaded && !saving,
             onClick = {
                 saving = true

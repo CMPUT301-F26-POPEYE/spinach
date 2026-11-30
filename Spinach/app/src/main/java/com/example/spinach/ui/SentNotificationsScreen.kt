@@ -1,11 +1,12 @@
 package com.example.spinach.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,11 +62,7 @@ fun SentNotificationsContent(
 
     LazyColumn(modifier = modifier.fillMaxWidth()) {
         item {
-            Text(
-                text = "Sent notifications (${sorted.size})",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(16.dp),
-            )
+            PageTitle("Sent notifications (${sorted.size})", Modifier.padding(16.dp))
         }
         if (error != null) {
             item {
@@ -77,15 +74,15 @@ fun SentNotificationsContent(
             }
         }
         if (sorted.isEmpty()) {
-            item { Text("You have not sent any notifications.", modifier = Modifier.padding(horizontal = 16.dp)) }
+            item { EmptyState(AppIcon.Vector(Icons.Filled.Notifications), "You have not sent any notifications.") }
         } else {
             items(sorted) { notification ->
-                Card(
+                SpinachCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp),
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Text(notification.message, style = MaterialTheme.typography.bodyMedium)
                         Text(
                             text = "To ${UserNames.label(notification.recipientId, names)} on ${formatDateTime(notification.createdAt)}",

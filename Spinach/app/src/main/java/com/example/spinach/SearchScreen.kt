@@ -1,10 +1,17 @@
 package com.example.spinach
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.res.painterResource
+import com.example.spinach.ui.AppIcon
+import com.example.spinach.ui.EmptyState
+import com.example.spinach.ui.PageTitle
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -40,9 +46,10 @@ private const val NO_RESULTS = "Sorry, There doesn't seem to be anything matchin
  * - US 01.02.01 As an entrant, I want to join the waiting list for a campsite lottery.
  *
  * @param modifier The modifier for the screen's layout.
+ * @param onScanQr Called when the entrant wants to scan a campsite's QR code (US 01.12.01).
  */
 @Composable
-fun SearchScreen(modifier: Modifier = Modifier.Companion) {
+fun SearchScreen(modifier: Modifier = Modifier.Companion, onScanQr: () -> Unit = {}) {
     var query by remember { mutableStateOf("") }
     var filters by remember { mutableStateOf(CampsiteFilters()) }
     var results by remember { mutableStateOf<List<Campsite>>(emptyList()) }
@@ -81,22 +88,31 @@ fun SearchScreen(modifier: Modifier = Modifier.Companion) {
             modifier = modifier,
         )
     } else {
-        Column(modifier = modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text("Search campsites") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
-                OutlinedButton(
-                    onClick = { showFilters = true },
-                    modifier = Modifier.padding(start = 8.dp),
-                ) { Text(if (filters.isActive) "Filters (on)" else "Filters") }
-            }
+        Column(modifier = modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
+            PageTitle("Find your campsite", subtitle = "Search, filter and join a lottery")
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text("Search campsites") },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                trailingIcon = {
+                    IconButton(onClick = onScanQr) {
+                        Icon(painterResource(R.drawable.ic_qr), contentDescription = "Scan a QR code")
+                    }
+                },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+            )
+            FilterChip(
+                selected = filters.isActive,
+                onClick = { showFilters = true },
+                label = { Text(if (filters.isActive) "Filters (on)" else "Filters") },
+                modifier = Modifier.padding(top = 4.dp),
+            )
 
-            message?.let { Text(it, modifier = Modifier.padding(top = 8.dp)) }
+            message?.let { EmptyState(AppIcon.Drawable(R.drawable.ic_tent), it) }
 
             CampsiteList(results, onCampsiteClick = { id -> selected = results.find { it.id == id } })
         }

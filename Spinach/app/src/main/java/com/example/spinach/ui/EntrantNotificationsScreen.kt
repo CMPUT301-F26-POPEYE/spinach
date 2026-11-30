@@ -1,12 +1,13 @@
 package com.example.spinach.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -96,11 +97,7 @@ fun EntrantNotificationsContent(
 
     LazyColumn(modifier = modifier.fillMaxWidth()) {
         item {
-            Text(
-                text = "My notifications (${sorted.size})",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(16.dp),
-            )
+            PageTitle("My notifications (${sorted.size})", Modifier.padding(16.dp))
         }
         if (error != null) {
             item {
@@ -112,7 +109,7 @@ fun EntrantNotificationsContent(
             }
         }
         if (sorted.isEmpty()) {
-            item { Text("You have no notifications yet.", modifier = Modifier.padding(horizontal = 16.dp)) }
+            item { EmptyState(AppIcon.Vector(Icons.Filled.Notifications), "You have no notifications yet.") }
         } else {
             items(sorted, key = { it.id }) { notification ->
                 NotificationCard(
@@ -127,12 +124,12 @@ fun EntrantNotificationsContent(
 
 @Composable
 private fun NotificationCard(notification: Notification, senderName: String, isNew: Boolean) {
-    Card(
+    SpinachCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "From $senderName",
@@ -140,11 +137,7 @@ private fun NotificationCard(notification: Notification, senderName: String, isN
                     modifier = Modifier.weight(1f),
                 )
                 if (isNew) {
-                    Text(
-                        text = "New",
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
+                    Pill("New", tone = PillTone.GREEN)
                 }
             }
             Text(notification.message, style = MaterialTheme.typography.bodyMedium)

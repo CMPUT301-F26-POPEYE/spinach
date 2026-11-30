@@ -1,5 +1,18 @@
 package com.example.spinach
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.ui.draw.clip
+import com.example.spinach.ui.AppIcon
+import com.example.spinach.ui.BackButton
+import com.example.spinach.ui.CampScene
+import com.example.spinach.ui.IconLine
+import com.example.spinach.ui.PageTitle
+import com.example.spinach.ui.Pill
+import com.example.spinach.ui.PillTone
+import com.example.spinach.ui.SpinachCard
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,7 +26,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,7 +33,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -90,18 +101,7 @@ fun CampsiteDetailsScreen(
     val l = lottery
 
     Column(modifier = modifier.fillMaxSize()) {
-        // Top bar: back button + campsite name
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            TextButton(onClick = onBack) { Text(backLabel) }
-        }
-        Text(
-            text = campsite.name,
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        )
+        BackButton(onClick = onBack, label = backLabel.removePrefix("← "))
 
         // Scrollable details; weight(1f) leaves room for the bottom button
         Column(
@@ -110,13 +110,30 @@ fun CampsiteDetailsScreen(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            detailLines(currentCampsite).forEach { Text(it) }
+            CampScene(
+                seed = campsite.id,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp)
+                    .clip(MaterialTheme.shapes.large),
+            )
+            PageTitle(currentCampsite.name.ifEmpty { "Unnamed campsite" })
+            CampsiteFacts(currentCampsite)
 
-            if (l != null) lotteryLines(l).forEach { Text(it) }
+            if (l != null) {
+                SpinachCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Pill("Lottery open", tone = PillTone.GREEN)
+                        // lotteryLines starts with a blank line and a heading, which the label replaces
+                        lotteryLines(l).drop(2).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                    }
+                }
+            }
 
             // US 01.13.01 and US 01.13.02
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
             ReviewsSection(
                 campsite = currentCampsite,
                 entrantId = entrantId,
@@ -176,5 +193,29 @@ fun CampsiteDetailsScreen(
                 }
             }
         }
+    }
+}
+
+// What a campsite is like (US 01.01.05). The same details as detailLines in SearchLogic.kt.
+@Composable
+private fun CampsiteFacts(campsite: Campsite) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (campsite.location.isNotBlank()) {
+            IconLine(AppIcon.Vector(Icons.Filled.LocationOn), campsite.location)
+        }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Pill(ratingLabel(campsite), tone = PillTone.AMBER)
+            Pill("Max occupancy: ${campsite.maxOccupancy}", tone = PillTone.GREEN)
+            campsite.tags.forEach { Pill(it) }
+        }
+        Text(campsite.description)
+        Text(
+            "Map: ${campsite.mapCoordinates.latitude}, ${campsite.mapCoordinates.longitude}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

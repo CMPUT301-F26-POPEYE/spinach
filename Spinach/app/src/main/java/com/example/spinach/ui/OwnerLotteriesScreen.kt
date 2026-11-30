@@ -1,6 +1,7 @@
 
 package com.example.spinach.ui
 
+import com.example.spinach.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -68,12 +69,7 @@ fun OwnerLotteriesScreen(
     if (selected != null) {
         Column(modifier = modifier) {
 
-            Button(
-                onClick = { selectedLottery = null },
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Text("Back to my lotteries")
-            }
+            BackButton(onClick = { selectedLottery = null }, label = "Back to my lotteries")
 
             // Open the existing form with this lottery's saved details
             CreateLotteryScreen(campsites = campsites, userId = ownerId, existing = selected, onSaved = { selectedLottery = null }, modifier = Modifier.weight(1f)
@@ -84,10 +80,7 @@ fun OwnerLotteriesScreen(
         LazyColumn(modifier = modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Text(
-                    "My lotteries",
-                    style = MaterialTheme.typography.titleLarge
-                )
+                PageTitle("My lotteries")
             }
 
             if (error.isNotBlank()) {
@@ -97,43 +90,46 @@ fun OwnerLotteriesScreen(
             if (loading) {
                 item { Text("Loading lotteries...") }
             } else if (lotteries.isEmpty() && error.isBlank()) {
-                item { Text("No lotteries found.") }
+                item { EmptyState(AppIcon.Drawable(R.drawable.ic_ticket), "No lotteries found.") }
             }
 
             items(lotteries, key = { it.id }) { lottery ->
 
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    // Show the names of the campsites in this lottery
-                    val names = lottery.campsites().map { id ->
-                        campsites.find { it.id == id }?.name ?: id
-                    }
-
-                    Text(
-                        names.joinToString(", ").ifBlank { "Unnamed lottery" },
-                        style = MaterialTheme.typography.titleMedium
-                    )
-
-                    Text("Winners: ${lottery.winnerCount}")
-
-                    Text(
-                        "Waitlist capacity: " +
-                                (lottery.waitlistCapacity?.toString() ?: "Unlimited")
-                    )
-
-                    Text(
-                        if (lottery.drawn) "Status: Drawn"
-                        else "Status: Not drawn"
-                    )
-
-                    // Editing is only available before the draw
-                    Button(enabled = !lottery.drawn, onClick = { selectedLottery = lottery }, modifier = Modifier.fillMaxWidth()
+                SpinachCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        // Show the names of the campsites in this lottery
+                        val names = lottery.campsites().map { id ->
+                            campsites.find { it.id == id }?.name ?: id
+                        }
+
                         Text(
-                            if (lottery.drawn) "Editing unavailable"
-                            else "Edit lottery"
+                            names.joinToString(", ").ifBlank { "Unnamed lottery" },
+                            style = MaterialTheme.typography.titleMedium
                         )
+
+                        Text("Winners: ${lottery.winnerCount}")
+
+                        Text(
+                            "Waitlist capacity: " +
+                                    (lottery.waitlistCapacity?.toString() ?: "Unlimited")
+                        )
+
+                        Pill(
+                            if (lottery.drawn) "Drawn" else "Not drawn",
+                            tone = if (lottery.drawn) PillTone.NEUTRAL else PillTone.GREEN,
+                        )
+
+                        // Editing is only available before the draw
+                        Button(enabled = !lottery.drawn, onClick = { selectedLottery = lottery }, modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                if (lottery.drawn) "Editing unavailable"
+                                else "Edit lottery"
+                            )
+                        }
                     }
                 }
             }

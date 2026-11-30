@@ -73,10 +73,7 @@ fun CreateLotteryScreen(campsites: List<Campsite>, userId: String, modifier: Mod
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // Show whether this form is for creating or editing
-        Text(
-            if (editing) "Edit lottery" else "Create lottery",
-            style = MaterialTheme.typography.titleLarge
-        )
+        PageTitle(if (editing) "Edit lottery" else "Create lottery")
         Text("Campsites in this lottery", style = MaterialTheme.typography.titleSmall)
         if (campsites.isEmpty()) {
             Text("You have no campsites yet. Register a campsite first.")
@@ -122,6 +119,7 @@ fun CreateLotteryScreen(campsites: List<Campsite>, userId: String, modifier: Mod
             Text("Let other owners add their campsites")
         }
         Button(
+            modifier = Modifier.fillMaxWidth(),
             enabled = !saving && existing?.drawn != true,
             onClick = {
                 // Check that the selected campsites still belong to this owner

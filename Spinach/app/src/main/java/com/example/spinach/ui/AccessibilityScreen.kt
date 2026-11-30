@@ -101,11 +101,7 @@ fun AccessibilityContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            "Accessibility",
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
-        )
+        PageTitle("Accessibility")
         Text("Changes apply to the whole app and are saved to your profile.")
 
         Text(

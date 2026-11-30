@@ -1,11 +1,12 @@
 package com.example.spinach.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,11 +77,7 @@ fun OwnerMessagesContent(
 ) {
     LazyColumn(modifier = modifier.fillMaxWidth()) {
         item {
-            Text(
-                text = "Messages from entrants (${messages.size})",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(16.dp),
-            )
+            PageTitle("Messages from entrants (${messages.size})", Modifier.padding(16.dp))
         }
         if (error != null) {
             item {
@@ -93,10 +90,7 @@ fun OwnerMessagesContent(
         }
         if (messages.isEmpty()) {
             item {
-                Text(
-                    text = "You have no messages yet.",
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+                EmptyState(AppIcon.Vector(Icons.Filled.Email), "You have no messages yet.")
             }
         } else {
             items(messages) { message -> MessageCard(message) }
@@ -107,12 +101,12 @@ fun OwnerMessagesContent(
 // One message: the campsite it is about, when it was sent and the text
 @Composable
 private fun MessageCard(message: Message) {
-    Card(
+    SpinachCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = message.campsiteName.ifEmpty { "Unnamed campsite" },
                 style = MaterialTheme.typography.titleSmall,

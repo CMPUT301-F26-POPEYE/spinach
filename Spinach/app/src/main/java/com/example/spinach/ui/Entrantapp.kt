@@ -1,5 +1,15 @@
 package com.example.spinach.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import com.example.spinach.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,10 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,103 +29,111 @@ import com.example.spinach.Lottery
 import com.example.spinach.SearchScreen
 
 private sealed interface EntrantScreen {
-    data object Home : EntrantScreen
     data object Search : EntrantScreen
     data object Lotteries : EntrantScreen
     data object Reservations : EntrantScreen
     data object Notifications : EntrantScreen
     data class Reserve(val lottery: Lottery) : EntrantScreen
-    data object Profile : EntrantScreen
+    data object More : EntrantScreen
     data object ScanQr : EntrantScreen
     data object Policy : EntrantScreen
+}
+
+private val entrantTabs = listOf<AppTab<EntrantScreen>>(
+    AppTab(EntrantScreen.Search, "Explore", AppIcon.Vector(Icons.Filled.Search)),
+    AppTab(EntrantScreen.Lotteries, "Lotteries", AppIcon.Drawable(R.drawable.ic_ticket)),
+    AppTab(EntrantScreen.Reservations, "Bookings", AppIcon.Vector(Icons.Filled.DateRange)),
+    AppTab(EntrantScreen.Notifications, "Alerts", AppIcon.Vector(Icons.Filled.Notifications)),
+    AppTab(EntrantScreen.More, "More", AppIcon.Vector(Icons.Filled.Menu)),
+)
+
+// The page Back goes to, or null for a tab's own page
+private fun parentOf(screen: EntrantScreen): EntrantScreen? = when (screen) {
+    is EntrantScreen.Reserve -> EntrantScreen.Lotteries
+    EntrantScreen.ScanQr -> EntrantScreen.Search
+    EntrantScreen.Policy -> EntrantScreen.More
+    else -> null
 }
 
 // The entrant side of the app. entrantId must be the same id the rest of the app uses for this person.
 @Composable
 fun EntrantApp(entrantId: String, modifier: Modifier = Modifier) {
-    var screen by remember { mutableStateOf<EntrantScreen>(EntrantScreen.Home) }
+    var screen by remember { mutableStateOf<EntrantScreen>(EntrantScreen.Search) }
+    // goes up when the open tab is tapped again, to go back to the start of that tab
+    var restarts by remember { mutableIntStateOf(0) }
     val current = screen
-    val back: () -> Unit = {
-        screen = if (current is EntrantScreen.Reserve) EntrantScreen.Lotteries else EntrantScreen.Home
-    }
+    val parent = parentOf(current)
 
-    BackHandler(enabled = current != EntrantScreen.Home) { back() }
+    BackHandler(enabled = current != EntrantScreen.Search) { screen = parent ?: EntrantScreen.Search }
 
     Column(modifier = modifier.fillMaxSize()) {
-        if (current != EntrantScreen.Home) {
-            TextButton(onClick = back, modifier = Modifier.padding(start = 8.dp)) { Text("Back") }
-        }
-        when (current) {
-            EntrantScreen.Home -> EntrantHome(onOpen = { screen = it }, modifier = Modifier.weight(1f))
-            // US 01.01.01 to 01.01.06, 01.02.01 (Arnav)
-            EntrantScreen.Search -> SearchScreen(modifier = Modifier.weight(1f))
-            // US 01.02.02, 01.03.01, 01.03.02 (Karim)
-            EntrantScreen.Lotteries -> EntrantLotteriesScreen(
-                entrantId = entrantId,
-                onReserve = { screen = EntrantScreen.Reserve(it) },
-                modifier = Modifier.weight(1f),
-            )
-            // US 01.06.01, 01.07.01 (Karim)
-            EntrantScreen.Reservations -> EntrantReservationsScreen(
-                entrantId = entrantId,
-                modifier = Modifier.weight(1f),
-            )
-            // Notifications the entrant received, with sender names (Anas)
-            EntrantScreen.Notifications -> EntrantNotificationsScreen(
-                entrantId = entrantId,
-                modifier = Modifier.weight(1f),
-            )
-            // US 01.04.01, 01.04.02, 01.05.01 (Karim)
-            is EntrantScreen.Reserve -> ConfirmReservationScreen(
-                entrantId = entrantId,
-                lottery = current.lottery,
-                modifier = Modifier.weight(1f),
-            )
-            // Stub for Anas: replace with his profile screen (UserProfileOptions) once it is on main
-            EntrantScreen.Profile -> StubScreen(
-                title = "My profile",
-                body = "Coming soon: edit name, email and phone (US 01.07.03), delete profile (US 01.08.01), turn notifications off (US 01.10.01).",
-                modifier = Modifier.weight(1f),
-            )
-            // US 01.12.01 (Ali)
-            EntrantScreen.ScanQr -> ScanQrScreen(modifier = Modifier.weight(1f))
-            EntrantScreen.Policy -> PolicyScreen(modifier = Modifier.weight(1f))
-        }
-    }
-}
-
-@Composable
-private fun EntrantHome(onOpen: (EntrantScreen) -> Unit, modifier: Modifier = Modifier) {
-    val entries = listOf<Pair<String, EntrantScreen>>(
-        "Search campsites" to EntrantScreen.Search,
-        "My lotteries" to EntrantScreen.Lotteries,
-        "My reservations" to EntrantScreen.Reservations,
-        "My notifications" to EntrantScreen.Notifications,
-        "Scan a QR code" to EntrantScreen.ScanQr,
-        "My profile" to EntrantScreen.Profile,
-        "App policy and guidelines" to EntrantScreen.Policy,
-    )
-    Column(
-        modifier = modifier.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text("Entrant", style = MaterialTheme.typography.titleLarge)
-        for ((label, target) in entries) {
-            OutlinedButton(onClick = { onOpen(target) }, modifier = Modifier.fillMaxWidth()) {
-                Text(label)
+        if (parent != null) BackButton(onClick = { screen = parent })
+        key(restarts) {
+            when (current) {
+                // US 01.01.01 to 01.01.06, 01.02.01 (Arnav)
+                EntrantScreen.Search -> SearchScreen(
+                    modifier = Modifier.weight(1f),
+                    onScanQr = { screen = EntrantScreen.ScanQr },
+                )
+                // US 01.02.02, 01.03.01, 01.03.02 (Karim)
+                EntrantScreen.Lotteries -> EntrantLotteriesScreen(
+                    entrantId = entrantId,
+                    onReserve = { screen = EntrantScreen.Reserve(it) },
+                    modifier = Modifier.weight(1f),
+                )
+                // US 01.06.01, 01.07.01 (Karim)
+                EntrantScreen.Reservations -> EntrantReservationsScreen(
+                    entrantId = entrantId,
+                    modifier = Modifier.weight(1f),
+                )
+                // Notifications the entrant received, with sender names (Anas)
+                EntrantScreen.Notifications -> EntrantNotificationsScreen(
+                    entrantId = entrantId,
+                    modifier = Modifier.weight(1f),
+                )
+                // US 01.04.01, 01.04.02, 01.05.01 (Karim)
+                is EntrantScreen.Reserve -> ConfirmReservationScreen(
+                    entrantId = entrantId,
+                    lottery = current.lottery,
+                    modifier = Modifier.weight(1f),
+                )
+                EntrantScreen.More -> EntrantMore(onOpen = { screen = it }, modifier = Modifier.weight(1f))
+                // US 01.12.01 (Ali)
+                EntrantScreen.ScanQr -> ScanQrScreen(modifier = Modifier.weight(1f))
+                EntrantScreen.Policy -> PolicyScreen(modifier = Modifier.weight(1f))
             }
         }
+        AppTabs(
+            tabs = entrantTabs,
+            selected = parent ?: current,
+            onSelect = { if (it == screen) restarts++ else screen = it },
+        )
     }
 }
 
+// The profile and accessibility settings are in the account menu in MainActivity
 @Composable
-private fun StubScreen(title: String, body: String, modifier: Modifier = Modifier) {
+private fun EntrantMore(onOpen: (EntrantScreen) -> Unit, modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.titleLarge)
-        Text(body)
+        PageTitle("More")
+        MenuTile(
+            icon = AppIcon.Drawable(R.drawable.ic_qr),
+            title = "Scan a QR code",
+            subtitle = "Open a campsite from its code",
+            onClick = { onOpen(EntrantScreen.ScanQr) },
+        )
+        MenuTile(
+            icon = AppIcon.Vector(Icons.Filled.Info),
+            title = "App policy and guidelines",
+            subtitle = "How lotteries and reservations work",
+            onClick = { onOpen(EntrantScreen.Policy) },
+        )
     }
 }
 
@@ -132,12 +146,18 @@ private fun PolicyScreen(modifier: Modifier = Modifier) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("App policy and guidelines", style = MaterialTheme.typography.titleLarge)
-        Text("You are identified by this device. No username or password is needed.")
-        Text("Joining a lottery puts you on its waiting list. Winners are drawn at random after registration closes, and everyone is notified of the result.")
-        Text("If you win, choose your campsite and dates before the booking period ends, or decline so the spot can go to someone else.")
-        Text("Read and follow each campsite's rules. Owners can reject reservations that break them.")
-        Text("You can turn notifications off and delete your profile at any time from My profile.")
-        Text("Admins can remove campsites, profiles and images that break these guidelines.")
+        PageTitle("App policy and guidelines")
+        listOf(
+            "You are identified by this device. No username or password is needed.",
+            "Joining a lottery puts you on its waiting list. Winners are drawn at random after registration closes, and everyone is notified of the result.",
+            "If you win, choose your campsite and dates before the booking period ends, or decline so the spot can go to someone else.",
+            "Read and follow each campsite's rules. Owners can reject reservations that break them.",
+            "You can turn notifications off and delete your profile at any time from Profile in the account menu.",
+            "Admins can remove campsites, profiles and images that break these guidelines.",
+        ).forEach { rule ->
+            SpinachCard(modifier = Modifier.fillMaxWidth()) {
+                IconLine(AppIcon.Vector(Icons.Filled.Check), rule, modifier = Modifier.padding(16.dp))
+            }
+        }
     }
 }

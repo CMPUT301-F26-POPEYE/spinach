@@ -1,5 +1,8 @@
 package com.example.spinach.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
+import com.example.spinach.R
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -53,18 +56,11 @@ fun WaitlistContent(
 ) {
     LazyColumn(modifier = modifier.fillMaxWidth()) {
         item {
-            Text(
-                text = "Waitlist for $campsiteName",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(16.dp),
-            )
+            PageTitle("Waitlist for $campsiteName", Modifier.padding(16.dp))
         }
         if (lotteries.isEmpty()) {
             item {
-                Text(
-                    text = "No lottery for this campsite yet.",
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+                EmptyState(AppIcon.Drawable(R.drawable.ic_ticket), "No lottery for this campsite yet.")
             }
         }
         lotteries.forEach { lottery ->
@@ -112,7 +108,11 @@ private fun LazyListScope.entrantSection(
         }
     } else {
         items(ids) { id ->
-            Text(text = UserNames.label(id, names), modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            IconLine(
+                AppIcon.Vector(Icons.Filled.Person),
+                UserNames.label(id, names),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
         }
     }
 }

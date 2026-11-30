@@ -1,5 +1,26 @@
 package com.example.spinach
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.spinach.ui.BackButton
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -14,10 +35,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -88,8 +107,16 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    val modifier = Modifier.padding(innerPadding)
+                // The tabs draw behind the phone's navigation bar, so each page handles the bottom itself
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    contentWindowInsets = WindowInsets.safeDrawing
+                        .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                ) { innerPadding ->
+                    val modifier = Modifier
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding)
+                        .imePadding()
                     val current = user
                     if (current == null) {
                         UserLoginScreen(
@@ -98,7 +125,7 @@ class MainActivity : ComponentActivity() {
                                 activeRole = it.activeRole
                                 menuScreen = null
                             },
-                            modifier = modifier,
+                            modifier = modifier.navigationBarsPadding(),
                         )
                     } else {
                         // Saved so the role is still selected on the next launch.
@@ -112,29 +139,16 @@ class MainActivity : ComponentActivity() {
 
                         BackHandler(enabled = menuScreen != null) { menuScreen = null }
                         Column(modifier = modifier.fillMaxSize()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
+                            TopBar(
                                 // Bookers have one role, so they have nothing to switch to.
-                                val roles = listOf(User.Role.OWNER, User.Role.ENTRANT, User.Role.ADMIN)
-                                    .filter { current.hasRole(it) }
-                                if (roles.size > 1) {
-                                    roles.forEach { role ->
-                                        OutlinedButton(
-                                            onClick = { switchRole(role) },
-                                            contentPadding = PaddingValues(horizontal = 4.dp),
-                                            modifier = Modifier.weight(1f),
-                                        ) {
-                                            Text(role.name.lowercase().replaceFirstChar { it.uppercase() })
-                                        }
-                                    }
-                                }
-                                if (menuScreen == null) {
-                                    AppMenu(onOpen = { menuScreen = it })
-                                } else {
-                                    TextButton(onClick = { menuScreen = null }) { Text("Back to app") }
-                                }
+                                roles = listOf(User.Role.OWNER, User.Role.ENTRANT, User.Role.ADMIN)
+                                    .filter { current.hasRole(it) },
+                                activeRole = activeRole,
+                                onSwitchRole = { switchRole(it) },
+                                onOpen = { menuScreen = it },
+                            )
+                            if (menuScreen != null) {
+                                BackButton(onClick = { menuScreen = null }, label = "Back to app")
                             }
                             when {
                                 menuScreen == MenuScreen.PROFILE -> UserProfileOptions(
@@ -143,14 +157,14 @@ class MainActivity : ComponentActivity() {
                                     onRoleChanged = { activeRole = it },
                                     onLoggedOut = { user = null },
                                     onProfileDeleted = { user = null },
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f).navigationBarsPadding(),
                                 )
                                 // US 01.15.01
                                 menuScreen == MenuScreen.ACCESSIBILITY -> AccessibilityScreen(
                                     user = current,
                                     settings = accessibility,
                                     onSettingsChange = { accessibility = it },
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f).navigationBarsPadding(),
                                 )
                                 activeRole == User.Role.OWNER -> OwnerApp(
                                     ownerId = current.id,
@@ -176,6 +190,73 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private fun User.Role.label(): String = name.lowercase().replaceFirstChar { it.uppercase() }
+
+@Composable
+private fun TopBar(
+    roles: List<User.Role>,
+    activeRole: User.Role,
+    onSwitchRole: (User.Role) -> Unit,
+    onOpen: (MenuScreen) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_leaf),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(28.dp),
+        )
+        Text(
+            "Spinach",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 8.dp),
+        )
+        if (roles.size > 1) RoleSwitch(roles, activeRole, onSwitchRole)
+        AppMenu(onOpen)
+    }
+}
+
+// US 03.11.01
+@Composable
+private fun RoleSwitch(roles: List<User.Role>, activeRole: User.Role, onSwitchRole: (User.Role) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        FilledTonalButton(
+            onClick = { expanded = true },
+            contentPadding = PaddingValues(start = 16.dp, end = 8.dp),
+            modifier = Modifier.semantics { contentDescription = "Switch role, now ${activeRole.label()}" },
+        ) {
+            Text(activeRole.label())
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            roles.forEach { role ->
+                DropdownMenuItem(
+                    text = { Text(role.label()) },
+                    trailingIcon = {
+                        if (role == activeRole) Icon(Icons.Filled.Check, contentDescription = "Selected")
+                    },
+                    onClick = {
+                        expanded = false
+                        onSwitchRole(role)
+                    },
+                )
+            }
+        }
+    }
+}
+
 // The menu every role can open, with the profile and the accessibility settings (US 01.15.01).
 @Composable
 private fun AppMenu(onOpen: (MenuScreen) -> Unit) {
@@ -187,20 +268,19 @@ private fun AppMenu(onOpen: (MenuScreen) -> Unit) {
     }
 
     Box {
-        TextButton(
-            onClick = { expanded = true },
-            modifier = Modifier.semantics { contentDescription = "Open app menu" },
-        ) {
-            Text("Menu")
+        IconButton(onClick = { expanded = true }) {
+            Icon(Icons.Filled.AccountCircle, contentDescription = "Open app menu")
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
                 text = { Text("Profile") },
+                leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
                 onClick = { open(MenuScreen.PROFILE) },
                 modifier = Modifier.semantics { contentDescription = "Profile" },
             )
             DropdownMenuItem(
                 text = { Text("Accessibility") },
+                leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) },
                 onClick = { open(MenuScreen.ACCESSIBILITY) },
                 modifier = Modifier.semantics { contentDescription = "Accessibility settings" },
             )

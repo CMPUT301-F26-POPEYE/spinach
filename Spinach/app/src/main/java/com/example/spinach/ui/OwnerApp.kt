@@ -1,5 +1,21 @@
 package com.example.spinach.ui
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import com.example.spinach.CampsiteCard
+import com.example.spinach.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,7 +32,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +54,7 @@ private sealed interface OwnerScreen {
     data object SharedLotteries : OwnerScreen
     data object SentNotifications : OwnerScreen
     data object Messages : OwnerScreen
+    data object More : OwnerScreen
     data object RegisterCampsite : OwnerScreen
     data class EditCampsite(val id: String, val name: String) : OwnerScreen
     data class CampsiteMenu(val id: String, val name: String) : OwnerScreen
@@ -48,14 +64,36 @@ private sealed interface OwnerScreen {
     data class Rules(val id: String, val name: String) : OwnerScreen
 }
 
-private fun backTarget(screen: OwnerScreen): OwnerScreen = when (screen) {
+/**
+ * The tabs at the bottom of the owner side.
+ *
+ * US 02.04.06: The Lotteries tab replaced the My lotteries button.
+ *
+ * Lottery navigation added with the help of ChatGPT, OpenAI,
+ * "CMPUT 301 Update Lottery Listing", November 24, 2026.
+ */
+private val ownerTabs = listOf<AppTab<OwnerScreen>>(
+    AppTab(OwnerScreen.Home, "Campsites", AppIcon.Drawable(R.drawable.ic_tent)),
+    AppTab(OwnerScreen.Lotteries, "Lotteries", AppIcon.Drawable(R.drawable.ic_ticket)),
+    AppTab(OwnerScreen.Reservations, "Bookings", AppIcon.Vector(Icons.Filled.DateRange)),
+    AppTab(OwnerScreen.More, "More", AppIcon.Vector(Icons.Filled.Menu)),
+)
+
+// The page Back goes to, or null for a tab's own page
+private fun parentOf(screen: OwnerScreen): OwnerScreen? = when (screen) {
     is OwnerScreen.BookedDates -> OwnerScreen.CampsiteMenu(screen.id, screen.name)
     is OwnerScreen.Waitlist -> OwnerScreen.CampsiteMenu(screen.id, screen.name)
     is OwnerScreen.Notify -> OwnerScreen.CampsiteMenu(screen.id, screen.name)
     is OwnerScreen.Rules -> OwnerScreen.CampsiteMenu(screen.id, screen.name)
     is OwnerScreen.EditCampsite -> OwnerScreen.CampsiteMenu(screen.id, screen.name)
-    else -> OwnerScreen.Home
+    is OwnerScreen.CampsiteMenu, OwnerScreen.RegisterCampsite -> OwnerScreen.Home
+    OwnerScreen.CreateLottery, OwnerScreen.SharedLotteries -> OwnerScreen.Lotteries
+    OwnerScreen.SentNotifications, OwnerScreen.Messages -> OwnerScreen.More
+    OwnerScreen.Home, OwnerScreen.Lotteries, OwnerScreen.Reservations, OwnerScreen.More -> null
 }
+
+// The tab a page belongs to
+private fun tabOf(screen: OwnerScreen): OwnerScreen = parentOf(screen)?.let { tabOf(it) } ?: screen
 
 // The owner side of the app. campsites are the owner's own campsites.
 
@@ -72,198 +110,191 @@ private fun backTarget(screen: OwnerScreen): OwnerScreen = when (screen) {
 @Composable
 fun OwnerApp(ownerId: String, campsites: List<Campsite>, modifier: Modifier = Modifier) {
     var screen by remember { mutableStateOf<OwnerScreen>(OwnerScreen.Home) }
+    // goes up when the open tab is tapped again, to go back to the start of that tab
+    var restarts by remember { mutableIntStateOf(0) }
     val current = screen
+    val parent = parentOf(current)
 
-    BackHandler(enabled = current != OwnerScreen.Home) { screen = backTarget(current) }
+    BackHandler(enabled = current != OwnerScreen.Home) { screen = parent ?: OwnerScreen.Home }
 
     Column(modifier = modifier.fillMaxSize()) {
-        if (current != OwnerScreen.Home) {
-            TextButton(
-                onClick = { screen = backTarget(current) },
-                modifier = Modifier.padding(start = 8.dp),
-            ) {
-                Text("Back")
-            }
-        }
-        when (current) {
-            OwnerScreen.Home -> OwnerHomeScreen(
-                campsites = campsites,
-                onOpenCampsite = { screen = OwnerScreen.CampsiteMenu(it.id, it.name) },
-                onOpenReservations = { screen = OwnerScreen.Reservations },
-                onCreateLottery = { screen = OwnerScreen.CreateLottery },
-                onSharedLotteries = { screen = OwnerScreen.SharedLotteries },
-                onSentNotifications = { screen = OwnerScreen.SentNotifications },
-                onMessages = { screen = OwnerScreen.Messages },
-                onRegisterCampsite = { screen = OwnerScreen.RegisterCampsite },
-                onOpenLotteries = { screen = OwnerScreen.Lotteries },
-
-                modifier = Modifier.weight(1f),
-            )
-            OwnerScreen.Reservations -> OwnerReservationsScreen(
-                ownerId = ownerId,
-                modifier = Modifier.weight(1f),
-            )
-            OwnerScreen.SentNotifications -> SentNotificationsScreen(
-                senderId = ownerId,
-                modifier = Modifier.weight(1f),
-            )
-            // US 01.14.01: messages entrants sent to this owner
-            OwnerScreen.Messages -> OwnerMessagesScreen(
-                ownerId = ownerId,
-                modifier = Modifier.weight(1f),
-            )
-            OwnerScreen.CreateLottery -> CreateLotteryScreen(
-                campsites = campsites,
-                userId = ownerId,
-                modifier = Modifier.weight(1f),
-            )
-            OwnerScreen.SharedLotteries -> SharedLotteriesScreen(
-                campsites = campsites,
-                userId = ownerId,
-                modifier = Modifier.weight(1f),
-            )
-            // The new campsite shows up in the list straight away through ownerCampsites' listener.
-            OwnerScreen.RegisterCampsite -> CampsiteFormScreen(
-                existing = null,
-                onSaved = { screen = OwnerScreen.Home },
-                modifier = Modifier.weight(1f),
-            )
-            // US 02.04.06: Show lotteries the owner can edit
-            OwnerScreen.Lotteries -> OwnerLotteriesScreen(
-                ownerId = ownerId,
-                campsites = campsites,
-                modifier = Modifier.weight(1f)
-            )
-            is OwnerScreen.EditCampsite -> {
-                // campsites only holds this owner's campsites, so another owner's id finds nothing.
-                val campsite = campsites.find { it.id == current.id }
-                if (campsite == null) {
-                    NotYourCampsite(Modifier.weight(1f))
-                } else {
-                    CampsiteFormScreen(
-                        existing = campsite,
-                        onSaved = { screen = OwnerScreen.CampsiteMenu(current.id, current.name) },
+        if (parent != null) BackButton(onClick = { screen = parent })
+        key(restarts) {
+            when (current) {
+                OwnerScreen.Home -> OwnerHomeScreen(
+                    campsites = campsites,
+                    onOpenCampsite = { screen = OwnerScreen.CampsiteMenu(it.id, it.name) },
+                    onRegisterCampsite = { screen = OwnerScreen.RegisterCampsite },
+                    modifier = Modifier.weight(1f),
+                )
+                OwnerScreen.More -> OwnerMore(
+                    onMessages = { screen = OwnerScreen.Messages },
+                    onSentNotifications = { screen = OwnerScreen.SentNotifications },
+                    modifier = Modifier.weight(1f),
+                )
+                OwnerScreen.Reservations -> OwnerReservationsScreen(
+                    ownerId = ownerId,
+                    modifier = Modifier.weight(1f),
+                )
+                OwnerScreen.SentNotifications -> SentNotificationsScreen(
+                    senderId = ownerId,
+                    modifier = Modifier.weight(1f),
+                )
+                // US 01.14.01: messages entrants sent to this owner
+                OwnerScreen.Messages -> OwnerMessagesScreen(
+                    ownerId = ownerId,
+                    modifier = Modifier.weight(1f),
+                )
+                OwnerScreen.CreateLottery -> CreateLotteryScreen(
+                    campsites = campsites,
+                    userId = ownerId,
+                    modifier = Modifier.weight(1f),
+                )
+                OwnerScreen.SharedLotteries -> SharedLotteriesScreen(
+                    campsites = campsites,
+                    userId = ownerId,
+                    modifier = Modifier.weight(1f),
+                )
+                // The new campsite shows up in the list straight away through ownerCampsites' listener.
+                OwnerScreen.RegisterCampsite -> CampsiteFormScreen(
+                    existing = null,
+                    onSaved = { screen = OwnerScreen.Home },
+                    modifier = Modifier.weight(1f),
+                )
+                // US 02.04.06: Show lotteries the owner can edit
+                OwnerScreen.Lotteries -> Column(modifier = Modifier.weight(1f)) {
+                    FlowRow(
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Button(onClick = { screen = OwnerScreen.CreateLottery }) { Text("Create a lottery") }
+                        OutlinedButton(onClick = { screen = OwnerScreen.SharedLotteries }) {
+                            Text("Join a shared lottery")
+                        }
+                    }
+                    OwnerLotteriesScreen(
+                        ownerId = ownerId,
+                        campsites = campsites,
                         modifier = Modifier.weight(1f),
                     )
                 }
+                is OwnerScreen.EditCampsite -> {
+                    // campsites only holds this owner's campsites, so another owner's id finds nothing.
+                    val campsite = campsites.find { it.id == current.id }
+                    if (campsite == null) {
+                        NotYourCampsite(Modifier.weight(1f))
+                    } else {
+                        CampsiteFormScreen(
+                            existing = campsite,
+                            onSaved = { screen = OwnerScreen.CampsiteMenu(current.id, current.name) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                is OwnerScreen.CampsiteMenu -> CampsiteMenu(
+                    campsite = campsites.find { it.id == current.id },
+                    onEdit = { screen = OwnerScreen.EditCampsite(current.id, current.name) },
+                    onBookedDates = { screen = OwnerScreen.BookedDates(current.id, current.name) },
+                    onWaitlist = { screen = OwnerScreen.Waitlist(current.id, current.name) },
+                    onNotify = { screen = OwnerScreen.Notify(current.id, current.name) },
+                    onRules = { screen = OwnerScreen.Rules(current.id, current.name) },
+                    modifier = Modifier.weight(1f),
+                )
+                is OwnerScreen.BookedDates -> BookedDatesScreen(
+                    campsiteId = current.id,
+                    campsiteName = current.name,
+                    modifier = Modifier.weight(1f),
+                )
+                is OwnerScreen.Waitlist -> WaitlistScreen(
+                    campsiteId = current.id,
+                    campsiteName = current.name,
+                    modifier = Modifier.weight(1f),
+                )
+                is OwnerScreen.Rules -> CampsiteRulesScreen(
+                    campsiteId = current.id,
+                    campsiteName = current.name,
+                    ownerId = ownerId,
+                    modifier = Modifier.weight(1f),
+                )
+                is OwnerScreen.Notify -> SendNotificationScreen(
+                    campsiteId = current.id,
+                    campsiteName = current.name,
+                    senderId = ownerId,
+                    modifier = Modifier.weight(1f),
+                )
             }
-            is OwnerScreen.CampsiteMenu -> CampsiteMenu(
-                campsite = campsites.find { it.id == current.id },
-                onEdit = { screen = OwnerScreen.EditCampsite(current.id, current.name) },
-                onBookedDates = { screen = OwnerScreen.BookedDates(current.id, current.name) },
-                onWaitlist = { screen = OwnerScreen.Waitlist(current.id, current.name) },
-                onNotify = { screen = OwnerScreen.Notify(current.id, current.name) },
-                onRules = { screen = OwnerScreen.Rules(current.id, current.name) },
-                modifier = Modifier.weight(1f),
-            )
-            is OwnerScreen.BookedDates -> BookedDatesScreen(
-                campsiteId = current.id,
-                campsiteName = current.name,
-                modifier = Modifier.weight(1f),
-            )
-            is OwnerScreen.Waitlist -> WaitlistScreen(
-                campsiteId = current.id,
-                campsiteName = current.name,
-                modifier = Modifier.weight(1f),
-            )
-            is OwnerScreen.Rules -> CampsiteRulesScreen(
-                campsiteId = current.id,
-                campsiteName = current.name,
-                ownerId = ownerId,
-                modifier = Modifier.weight(1f),
-            )
-            is OwnerScreen.Notify -> SendNotificationScreen(
-                campsiteId = current.id,
-                campsiteName = current.name,
-                senderId = ownerId,
-                modifier = Modifier.weight(1f),
-            )
         }
+        AppTabs(
+            tabs = ownerTabs,
+            selected = tabOf(current),
+            onSelect = { if (it == screen) restarts++ else screen = it },
+        )
     }
 }
 
 /**
- * Displays the owner's home menu and registered campsites.
- * Provides buttons for accessing the different owner features.
- *
- * US 02.04.06: Added the My lotteries button.
- *
- * Lottery navigation added with the help of ChatGPT, OpenAI,
- * "CMPUT 301 Update Lottery Listing", November 24, 2026.
+ * The owner's campsites. The other owner features are in the tabs.
  */
 @Composable
 private fun OwnerHomeScreen(
     campsites: List<Campsite>,
     onOpenCampsite: (Campsite) -> Unit,
-    onOpenReservations: () -> Unit,
-    onCreateLottery: () -> Unit,
-    onOpenLotteries: () -> Unit,
-    onSharedLotteries: () -> Unit,
-    onSentNotifications: () -> Unit,
-    onMessages: () -> Unit,
     onRegisterCampsite: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { Text("Owner", style = MaterialTheme.typography.titleLarge) }
-        item {
-            OutlinedButton(onClick = onOpenReservations, modifier = Modifier.fillMaxWidth()) {
-                Text("Reservations")
-            }
-        }
-        item {
-            OutlinedButton(onClick = onCreateLottery, modifier = Modifier.fillMaxWidth()) {
-                Text("Create a lottery")
-            }
-        }
-
-        // US 02.04.06: Open the owner's saved lotteries
-        item {
-            OutlinedButton(
-                onClick = onOpenLotteries,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("My lotteries")
-            }
-        }
-        item {
-            OutlinedButton(onClick = onSharedLotteries, modifier = Modifier.fillMaxWidth()) {
-                Text("Join a shared lottery")
-            }
-        }
-        item {
-            OutlinedButton(onClick = onSentNotifications, modifier = Modifier.fillMaxWidth()) {
-                Text("Sent notifications")
-            }
-        }
-        // US 01.14.01: messages from entrants
-        item {
-            OutlinedButton(onClick = onMessages, modifier = Modifier.fillMaxWidth()) {
-                Text("Messages from entrants")
-            }
-        }
-        item { Text("My campsites", style = MaterialTheme.typography.titleMedium) }
+        item { PageTitle("My campsites", subtitle = "Manage your campsites and their QR codes") }
         item {
             Button(onClick = onRegisterCampsite, modifier = Modifier.fillMaxWidth()) {
-                Text("Register a campsite")
+                Icon(Icons.Filled.Add, contentDescription = null)
+                Text("Register a campsite", modifier = Modifier.padding(start = 8.dp))
             }
         }
         if (campsites.isEmpty()) {
-            item { Text("No campsites yet.") }
-        } else {
-            items(campsites) { campsite ->
-                OutlinedButton(
-                    onClick = { onOpenCampsite(campsite) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(campsite.name.ifEmpty { "Unnamed campsite" })
-                }
+            item {
+                EmptyState(
+                    AppIcon.Drawable(R.drawable.ic_tent),
+                    "No campsites yet. Register your first one to start taking bookings.",
+                )
             }
+        } else {
+            items(campsites) { campsite -> CampsiteCard(campsite, onClick = { onOpenCampsite(campsite) }) }
         }
+    }
+}
+
+@Composable
+private fun OwnerMore(
+    onMessages: () -> Unit,
+    onSentNotifications: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        PageTitle("More")
+        // US 01.14.01: messages from entrants
+        MenuTile(
+            icon = AppIcon.Vector(Icons.Filled.Email),
+            title = "Messages from entrants",
+            subtitle = "Questions about their reservations",
+            onClick = onMessages,
+        )
+        MenuTile(
+            icon = AppIcon.Vector(Icons.Filled.Notifications),
+            title = "Sent notifications",
+            subtitle = "Everything you sent to your waitlists",
+            onClick = onSentNotifications,
+        )
     }
 }
 
@@ -299,25 +330,38 @@ private fun CampsiteMenu(
     }
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(campsite.name.ifEmpty { "Unnamed campsite" }, style = MaterialTheme.typography.titleLarge)
-        ownerDetailLines(campsite).forEach { Text(it) }
-        CampsiteQrCode(campsite)
+        CampScene(
+            seed = campsite.id,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(160.dp)
+                .clip(MaterialTheme.shapes.large),
+        )
+        PageTitle(campsite.name.ifEmpty { "Unnamed campsite" })
+        SpinachCard(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                ownerDetailLines(campsite).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            }
+        }
         Button(onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
             Text("Edit details")
         }
-        OutlinedButton(onClick = onBookedDates, modifier = Modifier.fillMaxWidth()) {
-            Text("Booked dates")
-        }
-        OutlinedButton(onClick = onWaitlist, modifier = Modifier.fillMaxWidth()) {
-            Text("Lottery waitlist")
-        }
-        OutlinedButton(onClick = onNotify, modifier = Modifier.fillMaxWidth()) {
-            Text("Notify the waitlist")
-        }
-        OutlinedButton(onClick = onRules, modifier = Modifier.fillMaxWidth()) {
-            Text("Campsite rules")
+        MenuTile(AppIcon.Vector(Icons.Filled.DateRange), "Booked dates", onBookedDates)
+        MenuTile(AppIcon.Drawable(R.drawable.ic_ticket), "Lottery waitlist", onWaitlist)
+        MenuTile(AppIcon.Vector(Icons.Filled.Notifications), "Notify the waitlist", onNotify)
+        MenuTile(AppIcon.Vector(Icons.Filled.Info), "Campsite rules", onRules)
+        SpinachCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("Promotional QR code", style = MaterialTheme.typography.titleMedium)
+                CampsiteQrCode(campsite)
+            }
         }
     }
 }

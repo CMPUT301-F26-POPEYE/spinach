@@ -1,5 +1,7 @@
 package com.example.spinach.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -290,7 +292,7 @@ fun UserProfileOptions(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Profile", style = MaterialTheme.typography.titleLarge)
+        PageTitle("Profile")
         if (imageBitmap != null) {
             Image(
                 bitmap = imageBitmap,
@@ -299,9 +301,13 @@ fun UserProfileOptions(
                 modifier = Modifier.size(96.dp).clip(CircleShape),
             )
         } else {
+            IconBadge(AppIcon.Vector(Icons.Filled.Person))
             Text("No profile image")
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Button(
                 enabled = !busy,
                 onClick = {
@@ -316,7 +322,7 @@ fun UserProfileOptions(
                 }
             }
         }
-        Text("Username: ${user.username}")
+        Text("Username: ${user.username}", style = MaterialTheme.typography.titleMedium)
         ContactFields(
             name = name,
             email = email,

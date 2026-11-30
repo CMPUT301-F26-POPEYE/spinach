@@ -1,5 +1,9 @@
 package com.example.spinach.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.FilledTonalButton
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -10,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -222,18 +225,11 @@ fun EntrantReservationsContent(
         }
 
         item {
-            Text(
-                text = "My reservations (${active.size})",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(16.dp),
-            )
+            PageTitle("My reservations (${active.size})", Modifier.padding(16.dp))
         }
         if (active.isEmpty()) {
             item {
-                Text(
-                    text = "You have no active reservations.",
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+                EmptyState(AppIcon.Vector(Icons.Filled.DateRange), "You have no active reservations.")
             }
         } else {
             items(active) { reservation ->
@@ -253,10 +249,7 @@ fun EntrantReservationsContent(
 
         if (past.isEmpty()) {//show message if no past resrervations
             item {
-                Text(
-                    text = "You have no past reservations.", modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp,
-                    ),
-                )
+                EmptyState(AppIcon.Vector(Icons.Filled.DateRange), "You have no past reservations.")
             }
         } else {//display each past res using card
             items(past) { reservation -> PastReservationCard(reservation)
@@ -378,12 +371,12 @@ private fun CancellationCard(
     onExport: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Card(
+    SpinachCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = CancellationConfirmation.TITLE,
                 style = MaterialTheme.typography.titleSmall,
@@ -412,12 +405,12 @@ private fun CancellationCard(
 
 @Composable
 private fun MyReservationCard(reservation: Reservation, onCancel: () -> Unit, onMessage: () -> Unit) {
-    Card(
+    SpinachCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = reservation.campsiteName.ifEmpty { "Unnamed campsite" },
                 style = MaterialTheme.typography.titleSmall,
@@ -426,8 +419,13 @@ private fun MyReservationCard(reservation: Reservation, onCancel: () -> Unit, on
                 text = ReservationQueries.describeDates(reservation.dates),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            FlowRow {
-                TextButton(onClick = onMessage) {
+            Pill("Confirmed", tone = PillTone.GREEN, modifier = Modifier.padding(top = 8.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                FilledTonalButton(onClick = onMessage) {
                     Text("Message owner")
                 }
                 TextButton(onClick = onCancel) {
@@ -448,10 +446,10 @@ private fun MyReservationCard(reservation: Reservation, onCancel: () -> Unit, on
 @Composable
 private fun PastReservationCard(reservation: Reservation) {
 
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    SpinachCard(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
 
             Text(//show campsite name
                 text = reservation.campsiteName.ifEmpty { "Unnamed campsite"

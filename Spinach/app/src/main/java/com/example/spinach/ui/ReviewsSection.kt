@@ -1,12 +1,12 @@
 package com.example.spinach.ui
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -165,12 +165,8 @@ fun ReviewsContent(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            "Ratings and reviews",
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(ReviewRules.summary(campsite))
+        PageTitle("Ratings and reviews")
+        Text(ReviewRules.summary(campsite), style = MaterialTheme.typography.titleMedium)
 
         SectionTitle("Your review")
         StarPicker(rating = rating, enabled = !busy, onChange = onRatingChange)
@@ -224,7 +220,8 @@ private fun StarPicker(rating: Int, enabled: Boolean, onChange: (Int) -> Unit) {
             ) {
                 Text(
                     if (star <= rating) "★" else "☆",
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = if (star <= rating) MaterialTheme.colorScheme.tertiary else Color.Unspecified,
                 )
             }
         }
@@ -233,11 +230,12 @@ private fun StarPicker(rating: Int, enabled: Boolean, onChange: (Int) -> Unit) {
 
 @Composable
 private fun ReviewCard(review: Review, isMine: Boolean) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp)) {
+    SpinachCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
             if (isMine) Text("You", style = MaterialTheme.typography.titleSmall)
             Text(
                 ReviewRules.stars(review.rating),
+                color = MaterialTheme.colorScheme.tertiary,
                 modifier = Modifier.semantics {
                     contentDescription =
                         if (review.rating in 1..5) "${review.rating} out of 5 stars" else "No rating"

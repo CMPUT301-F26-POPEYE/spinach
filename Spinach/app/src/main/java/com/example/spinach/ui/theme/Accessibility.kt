@@ -54,6 +54,7 @@ private fun highContrast(
     onSecondaryContainer = content,
     tertiary = accent,
     onTertiary = background,
+    tertiaryFixedDim = accent,
     tertiaryContainer = accentContainer,
     onTertiaryContainer = content,
     background = background,
