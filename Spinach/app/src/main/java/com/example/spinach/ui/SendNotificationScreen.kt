@@ -22,8 +22,10 @@ import com.example.spinach.LotteryRepository
 import com.example.spinach.NotificationRepository
 import com.example.spinach.NotificationRules
 
-// US 02.10.01: owner writes one message and it goes to every entrant still waiting on a
-// lottery for this campsite, except entrants who turned notifications off.
+/**
+ * US 02.10.01: owner writes one message and it goes to every entrant still waiting on a
+ * lottery for this campsite, except entrants who turned notifications off.
+ */
 @Composable
 fun SendNotificationScreen(
     campsiteId: String,

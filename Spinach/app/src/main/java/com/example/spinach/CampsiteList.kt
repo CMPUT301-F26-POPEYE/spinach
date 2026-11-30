@@ -55,7 +55,7 @@ fun CampsiteList(
     }
 }
 
-// A campsite's summary (US 01.01.04). Also used for the owner's campsites (US 02.03.01).
+/** A campsite's summary (US 01.01.04). Also used for the owner's campsites (US 02.03.01). */
 @Composable
 fun CampsiteCard(campsite: Campsite, onClick: () -> Unit, modifier: Modifier = Modifier) {
     SpinachCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {

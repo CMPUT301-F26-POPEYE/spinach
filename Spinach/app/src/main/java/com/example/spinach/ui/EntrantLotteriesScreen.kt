@@ -124,6 +124,10 @@ fun EntrantLotteriesScreen(
     )
 }
 
+/**
+ * The entrant's lotteries that are waiting, won or lost. No Firebase in here, so it can be
+ * previewed with sample data.
+ */
 @Composable
 fun EntrantLotteriesContent(
     entrantId: String,
@@ -268,6 +272,7 @@ fun EntrantLotteriesContent(
 
 }
 
+/** A lottery the entrant is on the waiting list for, with a button to leave it. */
 @Composable
 private fun WaitingLotteryCard(lottery: Lottery, onLeave: () -> Unit) {
     SpinachCard(
@@ -336,6 +341,7 @@ private fun ResultCard(lottery: Lottery, result: LotteryResult, onReserve: (() -
     }
 }
 
+/** Android Studio preview: entrant lotteries, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun EntrantLotteriesPreview() {

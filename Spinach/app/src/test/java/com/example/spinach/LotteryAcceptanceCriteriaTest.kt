@@ -7,21 +7,29 @@ import java.util.Calendar
 import java.util.TimeZone
 
 //the test file was generated with the assistance of ChatGpt Open AI, in a chat called "Create lottery test file" on November 5, 2026
+/** Tests creating a lottery, running its draw and reserving after winning. */
 class LotteryAcceptanceCriteriaTest {
 
+    /** One day in milliseconds. */
     private val dayMs = 86_400_000L
 
+    /** A date in epoch millis. */
     private fun day(y: Int, m: Int, d: Int): Long =
         Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
             clear()
             set(y, m - 1, d)
         }.timeInMillis
 
+    /** When registration starts. */
     private val start = day(2026, 12, 1)
+    /** When registration ends. */
     private val end = day(2026, 12, 10)
+    /** When booking starts. */
     private val bookingStart = day(2026, 12, 11)
+    /** When booking ends. */
     private val bookingEnd = day(2026, 12, 20)
 
+    /** A valid lottery, except for the values a test changes. */
     private fun lottery(
         regStart: Long = start,
         regEnd: Long = end,
@@ -40,6 +48,7 @@ class LotteryAcceptanceCriteriaTest {
         waitlist = entrants.toMutableList()
     )
 
+    /** Checks that the lottery is rejected with this message. */
     private fun invalid(l: Lottery, message: String) {
         assertNotNull(message, l.validationError())
         assertTrue(
@@ -50,6 +59,7 @@ class LotteryAcceptanceCriteriaTest {
 
     // US 02.04.01: Lottery configuration
 
+    /** Valid lottery contains campsite owner and all configured fields. */
     @Test
     fun validLotteryContainsCampsiteOwnerAndAllConfiguredFields() {
         val l = lottery()
@@ -66,6 +76,7 @@ class LotteryAcceptanceCriteriaTest {
         assertTrue(l.isActive())
     }
 
+    /** Drawn lottery is no longer active. */
     @Test
     fun drawnLotteryIsNoLongerActive() {
         val l = lottery(entrants = listOf("a"))
@@ -78,6 +89,7 @@ class LotteryAcceptanceCriteriaTest {
 
     // US 02.04.03: Registration period
 
+    /** Missing registration start rejected. */
     @Test
     fun missingRegistrationStartRejected() =
         invalid(
@@ -85,6 +97,7 @@ class LotteryAcceptanceCriteriaTest {
             "Missing registration start"
         )
 
+    /** Missing registration end rejected. */
     @Test
     fun missingRegistrationEndRejected() =
         invalid(
@@ -92,6 +105,7 @@ class LotteryAcceptanceCriteriaTest {
             "Missing registration end"
         )
 
+    /** Equal registration dates rejected. */
     @Test
     fun equalRegistrationDatesRejected() =
         invalid(
@@ -99,6 +113,7 @@ class LotteryAcceptanceCriteriaTest {
             "Registration must have positive duration"
         )
 
+    /** Reversed registration dates rejected. */
     @Test
     fun reversedRegistrationDatesRejected() =
         invalid(
@@ -106,11 +121,13 @@ class LotteryAcceptanceCriteriaTest {
             "Reversed registration"
         )
 
+    /** Valid registration dates accepted. */
     @Test
     fun validRegistrationDatesAccepted() {
         assertNull(lottery().validationError())
     }
 
+    /** Registration does not finish before its end. */
     @Test
     fun registrationDoesNotFinishBeforeItsEnd() {
         val l = lottery()
@@ -120,6 +137,7 @@ class LotteryAcceptanceCriteriaTest {
         assertFalse(l.registrationOver(end))
     }
 
+    /** Registration finishes after end date. */
     @Test
     fun registrationFinishesAfterEndDate() {
         val l = lottery()
@@ -130,6 +148,7 @@ class LotteryAcceptanceCriteriaTest {
 
     // US 02.04.04: Booking period
 
+    /** Missing booking start rejected. */
     @Test
     fun missingBookingStartRejected() =
         invalid(
@@ -137,6 +156,7 @@ class LotteryAcceptanceCriteriaTest {
             "Missing booking start"
         )
 
+    /** Missing booking end rejected. */
     @Test
     fun missingBookingEndRejected() =
         invalid(
@@ -144,6 +164,7 @@ class LotteryAcceptanceCriteriaTest {
             "Missing booking end"
         )
 
+    /** Booking before registration end rejected. */
     @Test
     fun bookingBeforeRegistrationEndRejected() =
         invalid(
@@ -151,6 +172,7 @@ class LotteryAcceptanceCriteriaTest {
             "Booking too early"
         )
 
+    /** Booking can start on registration end. */
     @Test
     fun bookingCanStartOnRegistrationEnd() {
         assertNull(
@@ -158,6 +180,7 @@ class LotteryAcceptanceCriteriaTest {
         )
     }
 
+    /** Booking end before start rejected. */
     @Test
     fun bookingEndBeforeStartRejected() =
         invalid(
@@ -165,6 +188,7 @@ class LotteryAcceptanceCriteriaTest {
             "Reversed booking dates"
         )
 
+    /** Booking single day allowed by current specification. */
     @Test
     fun bookingSingleDayAllowedByCurrentSpecification() {
         assertNull(
@@ -172,6 +196,7 @@ class LotteryAcceptanceCriteriaTest {
         )
     }
 
+    /** Booking date boundaries are inclusive. */
     @Test
     fun bookingDateBoundariesAreInclusive() {
         val l = lottery()
@@ -190,6 +215,7 @@ class LotteryAcceptanceCriteriaTest {
         )
     }
 
+    /** Dates outside booking period rejected. */
     @Test
     fun datesOutsideBookingPeriodRejected() {
         val l = lottery()
@@ -211,19 +237,23 @@ class LotteryAcceptanceCriteriaTest {
 
     // US 02.04.05: Winner count
 
+    /** Zero winners rejected. */
     @Test
     fun zeroWinnersRejected() =
         invalid(lottery(count = 0), "Zero winners")
 
+    /** Negative winners rejected. */
     @Test
     fun negativeWinnersRejected() =
         invalid(lottery(count = -1), "Negative winners")
 
+    /** One winner allowed. */
     @Test
     fun oneWinnerAllowed() {
         assertNull(lottery(count = 1).validationError())
     }
 
+    /** Large positive winner count allowed. */
     @Test
     fun largePositiveWinnerCountAllowed() {
         assertNull(lottery(count = 100).validationError())
@@ -231,6 +261,7 @@ class LotteryAcceptanceCriteriaTest {
 
     // US 02.05.01: Winner selection
 
+    /** Waitlist larger than winner count. */
     @Test
     fun waitlistLargerThanWinnerCount() {
         val entrants = (1..10).map { "user-$it" }
@@ -259,6 +290,7 @@ class LotteryAcceptanceCriteriaTest {
         assertTrue(l.drawn)
     }
 
+    /** Waitlist smaller than winner count. */
     @Test
     fun waitlistSmallerThanWinnerCount() {
         val l = lottery(
@@ -277,6 +309,7 @@ class LotteryAcceptanceCriteriaTest {
         assertTrue(l.waitlist.isEmpty())
     }
 
+    /** Waitlist equals winner count. */
     @Test
     fun waitlistEqualsWinnerCount() {
         val l = lottery(
@@ -294,6 +327,7 @@ class LotteryAcceptanceCriteriaTest {
         assertTrue(l.losers.isEmpty())
     }
 
+    /** Empty waitlist still completes draw. */
     @Test
     fun emptyWaitlistStillCompletesDraw() {
         val l = lottery()
@@ -306,6 +340,7 @@ class LotteryAcceptanceCriteriaTest {
         assertTrue(l.waitlist.isEmpty())
     }
 
+    /** Draw runs only once and keeps original results. */
     @Test
     fun drawRunsOnlyOnceAndKeepsOriginalResults() {
         val l = lottery(
@@ -333,6 +368,7 @@ class LotteryAcceptanceCriteriaTest {
         )
     }
 
+    /** Selection varies across independent draws. */
     @Test
     fun selectionVariesAcrossIndependentDraws() {
         val observed = mutableSetOf<String>()
@@ -353,6 +389,7 @@ class LotteryAcceptanceCriteriaTest {
         )
     }
 
+    /** Only winners can reserve during booking period. */
     @Test
     fun onlyWinnersCanReserveDuringBookingPeriod() {
         val l = lottery(entrants = listOf("user-1", "user-2"))

@@ -22,6 +22,7 @@ import com.google.firebase.firestore.Query
 class EntrantLotteryRepository(
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
 ) {
+    /** The Firestore collection of lotteries. */
     private val lotteries = db.collection("lotteries")
 
     /**
@@ -122,6 +123,7 @@ class EntrantLotteryRepository(
     }
 
 
+    /** Listens to the lotteries a query finds. Call remove() on the result to stop. */
     private fun listen(
         query: Query,
         onResult: (List<Lottery>) -> Unit,

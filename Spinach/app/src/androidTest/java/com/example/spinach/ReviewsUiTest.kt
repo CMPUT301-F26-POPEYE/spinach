@@ -26,17 +26,22 @@ import org.junit.runner.RunWith
 
 // This code was produced partly by Claude Opus 5.5, 29/11/2026 over the prompt "only show campsite details and then reviews are in another page"
 
-// US 01.13.01 and US 01.13.02
+/** Tests the reviews on a device (US 01.13.01 and US 01.13.02). */
 @RunWith(AndroidJUnit4::class)
 class ReviewsUiTest {
 
+    /** Shows the screens and taps on them. */
     @get:Rule
     val compose = createComposeRule()
 
+    /** The chosen rating. */
     private var rating by mutableIntStateOf(0)
+    /** The comment typed in. */
     private var comment by mutableStateOf("")
+    /** How many times the review was submitted. */
     private var submitted = 0
 
+    /** Shows the reviews section with these reviews. */
     private fun show(reviews: List<Review>) = compose.setContent {
         SpinachTheme {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -57,6 +62,7 @@ class ReviewsUiTest {
         }
     }
 
+    /** Submit needs a star rating. */
     @Test
     fun submitNeedsAStarRating() {
         show(emptyList())
@@ -71,6 +77,7 @@ class ReviewsUiTest {
         }
     }
 
+    /** Each review shows its stars and comment. */
     @Test
     fun eachReviewShowsItsStarsAndComment() {
         show(

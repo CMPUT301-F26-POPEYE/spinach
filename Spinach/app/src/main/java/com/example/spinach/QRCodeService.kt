@@ -28,6 +28,7 @@ import com.google.zxing.qrcode.QRCodeWriter
  *   QR code. [resolve] turns a scanned code into the matching campsite.
  */
 object QRCodeService {
+    /** What every Spinach campsite code starts with, before the campsite's id. */
     private const val PREFIX = "spinach://campsite/"
 
     /**

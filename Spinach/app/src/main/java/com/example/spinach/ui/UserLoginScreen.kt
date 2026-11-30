@@ -52,20 +52,42 @@ import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 
 // This code was produced partly by Claude Opus 5.5, 6/11/2026 over the prompt "Here is how I want the login process to go: username/password accounts with an optional device login."
 
+/** The steps of logging in or creating an account. */
 private sealed interface LoginStep {
+    /** Checking for a saved session. */
     data object Checking : LoginStep
+    /**
+     * The user's profile could not be loaded.
+     *
+     * @property message What went wrong.
+     */
     data class LoadFailed(val message: String) : LoginStep
+    /** The login form. */
     data object LogIn : LoginStep
+    /** Choosing a username and password for a new account. */
     data object CreateAccount : LoginStep
+    /** Entering the details of a new account. */
     data object Details : LoginStep
+    /**
+     * Asking whether to turn on notifications.
+     *
+     * @property user The user to ask.
+     */
     data class OfferNotifications(val user: User) : LoginStep
+    /**
+     * Asking whether to use this device to log in from now on.
+     *
+     * @property user The user to ask.
+     */
     data class OfferDeviceLogin(val user: User) : LoginStep
 }
 
-// A trusted device with a saved session goes straight to onLoggedIn. Anyone else logs in
-// with a passkey on a registered device, with a username and password, or creates an
-// account: username and password first, then their details, then a pop-up asking to turn
-// on notifications, then the offer to use this device to log in from now on.
+/**
+ * The login screen. A trusted device with a saved session goes straight to onLoggedIn. Anyone
+ * else logs in with a passkey on a registered device, with a username and password, or creates
+ * an account: username and password first, then their details, then a pop-up asking to turn
+ * on notifications, then the offer to use this device to log in from now on.
+ */
 @Composable
 fun UserLoginScreen(onLoggedIn: (User) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -276,8 +298,10 @@ fun UserLoginScreen(onLoggedIn: (User) -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-// US 01.10.01: notifications stay off unless the user chooses to turn them on here or on
-// the Profile screen. The user has to choose, so tapping outside doesn't close the pop-up.
+/**
+ * US 01.10.01: notifications stay off unless the user chooses to turn them on here or on
+ * the Profile screen. The user has to choose, so tapping outside doesn't close the pop-up.
+ */
 @Composable
 private fun NotificationsPrompt(
     busy: Boolean,
@@ -307,7 +331,7 @@ private fun NotificationsPrompt(
     )
 }
 
-// Shown when several accounts are registered on this device.
+/** Lets the user choose an account. Shown when several accounts are registered on this device. */
 @Composable
 private fun DeviceAccountPicker(
     accounts: List<DeviceAccount>,
@@ -340,6 +364,7 @@ private fun DeviceAccountPicker(
     )
 }
 
+/** The scrolling layout the login steps share. */
 @Composable
 private fun LoginColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
@@ -351,6 +376,7 @@ private fun LoginColumn(modifier: Modifier = Modifier, content: @Composable Colu
     )
 }
 
+/** The username field, shared by the login and account forms. */
 @Composable
 private fun UsernameField(value: String, onValueChange: (String) -> Unit, enabled: Boolean) {
     OutlinedTextField(
@@ -363,7 +389,7 @@ private fun UsernameField(value: String, onValueChange: (String) -> Unit, enable
     )
 }
 
-// The password field, shared with the delete confirmation on the profile screen.
+/** The password field, shared with the delete confirmation on the profile screen. */
 @Composable
 internal fun PasswordField(
     value: String,
@@ -383,6 +409,10 @@ internal fun PasswordField(
     )
 }
 
+/**
+ * The form for logging in with a username and password, with buttons to use a passkey or
+ * create an account.
+ */
 @Composable
 private fun LogInForm(
     busy: Boolean,
@@ -439,6 +469,7 @@ private fun LogInForm(
     }
 }
 
+/** The form for choosing a new account's username and password. */
 @Composable
 private fun CreateAccountForm(
     busy: Boolean,
@@ -470,6 +501,7 @@ private fun CreateAccountForm(
     }
 }
 
+/** The form for a new account's contact details and how the user is joining. */
 @Composable
 private fun AccountDetailsForm(
     busy: Boolean,
@@ -517,6 +549,7 @@ private fun AccountDetailsForm(
     }
 }
 
+/** One way of joining the app. The whole row can be tapped. */
 @Composable
 private fun JoiningOption(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Row(
@@ -530,6 +563,7 @@ private fun JoiningOption(label: String, selected: Boolean, enabled: Boolean, on
     }
 }
 
+/** Asks whether to use this device to log in from now on (US 01.09.01). */
 @Composable
 private fun DeviceLoginOffer(
     busy: Boolean,
@@ -555,6 +589,7 @@ private fun DeviceLoginOffer(
     }
 }
 
+/** Android Studio preview: log in form, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun LogInFormPreview() {
@@ -563,6 +598,7 @@ private fun LogInFormPreview() {
     }
 }
 
+/** Android Studio preview: notifications prompt, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun NotificationsPromptPreview() {
@@ -571,6 +607,7 @@ private fun NotificationsPromptPreview() {
     }
 }
 
+/** Android Studio preview: device account picker, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun DeviceAccountPickerPreview() {
@@ -586,6 +623,7 @@ private fun DeviceAccountPickerPreview() {
     }
 }
 
+/** Android Studio preview: account details form, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun AccountDetailsFormPreview() {
@@ -594,6 +632,7 @@ private fun AccountDetailsFormPreview() {
     }
 }
 
+/** Android Studio preview: device login offer, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun DeviceLoginOfferPreview() {

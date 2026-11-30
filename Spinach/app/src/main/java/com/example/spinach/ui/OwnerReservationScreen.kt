@@ -30,8 +30,12 @@ import com.example.spinach.ReservationRepository
 import com.example.spinach.ReservationStatus
 import com.example.spinach.ui.theme.SpinachTheme
 
-// US 02.07.01, 02.07.02, 02.07.03, 02.08.01 and 02.12.01.
-// ownerId is passed in until profiles exist (US 01.09.01).
+/**
+ * The reservations of an owner's campsites.
+ * US 02.07.01, 02.07.02, 02.07.03, 02.08.01 and 02.12.01.
+ *
+ * @param ownerId The id of the logged in owner.
+ */
 @Composable
 fun OwnerReservationsScreen(
     ownerId: String,
@@ -124,7 +128,10 @@ fun OwnerReservationsScreen(
     }
 }
 
-// No Firebase in here, so it can be previewed with sample data.
+/**
+ * The owner's active, past, cancelled and rejected reservations. No Firebase in here, so it can
+ * be previewed with sample data.
+ */
 @Composable
 fun OwnerReservationsContent(
     reservations: List<Reservation>,
@@ -190,6 +197,7 @@ fun OwnerReservationsContent(
     }
 }
 
+/** The heading above a group of reservations. */
 @Composable
 private fun SectionHeader(title: String) {
     Text(
@@ -199,6 +207,7 @@ private fun SectionHeader(title: String) {
     )
 }
 
+/** Shown when a group has no reservations. */
 @Composable
 private fun EmptyMessage(message: String) {
     Text(
@@ -208,6 +217,7 @@ private fun EmptyMessage(message: String) {
     )
 }
 
+/** One reservation, with the buttons the owner can use on it. */
 @Composable
 private fun ReservationCard(
     reservation: Reservation,
@@ -249,6 +259,7 @@ private fun ReservationCard(
     }
 }
 
+/** Android Studio preview: owner reservations, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun OwnerReservationsPreview() {

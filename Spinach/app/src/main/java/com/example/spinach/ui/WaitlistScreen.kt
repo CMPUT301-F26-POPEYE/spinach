@@ -25,8 +25,10 @@ import com.example.spinach.ReservationQueries
 import com.example.spinach.UserNames
 import com.example.spinach.ui.theme.SpinachTheme
 
-// US 02.09.01: entrants on the waitlist of each lottery for one campsite.
-// After the draw, the lottery shows winners and not selected instead.
+/**
+ * US 02.09.01: entrants on the waitlist of each lottery for one campsite.
+ * After the draw, the lottery shows winners and not selected instead.
+ */
 @Composable
 fun WaitlistScreen(
     campsiteId: String,
@@ -46,7 +48,10 @@ fun WaitlistScreen(
     WaitlistContent(campsiteName = campsiteName, lotteries = lotteries, modifier = modifier, names = names)
 }
 
-// No Firebase in here, so it can be previewed with sample data.
+/**
+ * The waitlist, or the results, of each lottery. No Firebase in here, so it can be previewed
+ * with sample data.
+ */
 @Composable
 fun WaitlistContent(
     campsiteName: String,
@@ -89,6 +94,7 @@ fun WaitlistContent(
     }
 }
 
+/** Adds a heading and the entrants' names to the list, or [emptyText] when there are none. */
 private fun LazyListScope.entrantSection(
     title: String,
     ids: List<String>,
@@ -117,6 +123,7 @@ private fun LazyListScope.entrantSection(
     }
 }
 
+/** Android Studio preview: waitlist, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun WaitlistPreview() {

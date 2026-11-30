@@ -6,9 +6,12 @@ import kotlinx.coroutines.tasks.await
 
 
 //this code was partly produced by claude with the promt, "How should i go about solving these issues" nov 5 2026
+/** Saves campsites to Firestore and reads them back. */
 class CampsiteRepository{
 
+    /** The Firestore database. */
     private val db = FirebaseFirestore.getInstance()
+    /** Firebase Auth, which knows who is logged in. */
     private val auth = FirebaseAuth.getInstance()
 
     /**
@@ -37,17 +40,18 @@ class CampsiteRepository{
         docRef.set(campsite).await()
         campsite.id = docRef.id
         return docRef.id
-        /**
-         * Listens for changes to the current user's campsites and reports them live.
-         *
-         * Runs a Firestore query for campsites whose ownerId matches the signed-in
-         * user and attaches a snapshot listener, so [onChange] is called again
-         * whenever the data changes. Does nothing if no user is signed in.
-         *
-         * @param onChange callback invoked with the current list of the user's
-         *   campsites each time the data updates.
-         */
     }
+
+    /**
+     * Listens for changes to the current user's campsites and reports them live.
+     *
+     * Runs a Firestore query for campsites whose ownerId matches the signed-in
+     * user and attaches a snapshot listener, so [onChange] is called again
+     * whenever the data changes. Does nothing if no user is signed in.
+     *
+     * @param onChange callback invoked with the current list of the user's
+     *   campsites each time the data updates.
+     */
     fun ownerCampsites(onChange: (List<Campsite>) -> Unit) {
         val uid = auth.currentUser?.uid ?: return
         db.collection("campsites")

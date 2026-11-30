@@ -16,12 +16,16 @@ import org.junit.Test
  */
 class ScanQrCodeTest {
 
+    /** The only campsite in the fake database. */
     private val lake = Campsite(id = "abc123", name = "Lake")
 
-    // Fake database holding one campsite
+    /** Fake database holding one campsite. */
     private val lookup: suspend (String) -> Campsite? = { id -> if (id == lake.id) lake else null }
 
-    // Criterion 1: decodes the code and finds the matching campsite
+    /**
+     * Scanning a campsite code finds that campsite.
+     * Criterion 1: decodes the code and finds the matching campsite.
+     */
     @Test
     fun scanningACampsiteCodeFindsThatCampsite() = runBlocking {
         val result = QRCodeService.resolve(QRCodeService.payloadFor("abc123"), lookup)
@@ -29,7 +33,10 @@ class ScanQrCodeTest {
         assertNull(ScanResult.errorMessage(result))
     }
 
-    // Criterion 2: an unrecognized code shows an error
+    /**
+     * Scanning another app's code is rejected.
+     * Criterion 2: an unrecognized code shows an error.
+     */
     @Test
     fun scanningAnotherAppsCodeIsRejected() = runBlocking {
         val result = QRCodeService.resolve("https://example.com", lookup)
@@ -37,7 +44,10 @@ class ScanQrCodeTest {
         assertNotNull(ScanResult.errorMessage(result))
     }
 
-    // Criterion 2: a code for a removed campsite shows an error
+    /**
+     * Scanning a removed campsite is rejected.
+     * Criterion 2: a code for a removed campsite shows an error.
+     */
     @Test
     fun scanningARemovedCampsiteIsRejected() = runBlocking {
         val result = QRCodeService.resolve(QRCodeService.payloadFor("deleted1"), lookup)
@@ -45,6 +55,7 @@ class ScanQrCodeTest {
         assertEquals("This campsite is no longer available.", ScanResult.errorMessage(result))
     }
 
+    /** Unrecognized code does not touch the database. */
     @Test
     fun unrecognizedCodeDoesNotTouchTheDatabase() = runBlocking {
         var lookups = 0
@@ -52,6 +63,7 @@ class ScanQrCodeTest {
         assertEquals(0, lookups)
     }
 
+    /** Surrounding spaces are ignored. */
     @Test
     fun surroundingSpacesAreIgnored() = runBlocking {
         val result = QRCodeService.resolve("  " + QRCodeService.payloadFor("abc123") + "\n", lookup)

@@ -30,6 +30,7 @@ data class DeviceAccount(val username: String, val name: String)
  * @param context The app's context.
  */
 class DeviceAccountStore(context: Context) {
+    /** Where the accounts registered on this device are kept. */
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     /** The accounts registered on this device, sorted by username. */
@@ -81,14 +82,17 @@ class DeviceAccountStore(context: Context) {
         prefs.edit().remove(username).apply()
     }
 
+    /** The account's saved entry, or null if it is missing or can't be read. */
     private fun read(username: String): JSONObject? = try {
         prefs.getString(username, null)?.let { JSONObject(it) }
     } catch (e: JSONException) {
         null
     }
 
+    /** Turns bytes into Base64 text, so they can be saved as JSON. */
     private fun encode(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.NO_WRAP)
 
+    /** The key that encrypts the passwords. It is made in the Android Keystore the first time. */
     private fun secretKey(): SecretKey {
         val keyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
         (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
@@ -107,13 +111,21 @@ class DeviceAccountStore(context: Context) {
     }
 
     companion object {
+        /** Name of the preferences file that holds the accounts. */
         private const val PREFS_NAME = "device_accounts"
+        /** Name of the Android system keystore. */
         private const val KEYSTORE = "AndroidKeyStore"
+        /** Name of this app's key in the keystore. */
         private const val KEY_ALIAS = "spinach_device_accounts"
+        /** The encryption used for the passwords. */
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
+        /** Length in bits of the tag that shows whether the encrypted password was changed. */
         private const val TAG_BITS = 128
+        /** JSON field for the user's name. */
         private const val NAME = "name"
+        /** JSON field for the random value used to encrypt the password. */
         private const val IV = "iv"
+        /** JSON field for the encrypted password. */
         private const val PASSWORD = "password"
     }
 }

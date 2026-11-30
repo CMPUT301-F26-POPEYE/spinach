@@ -39,6 +39,7 @@ import com.google.firebase.firestore.WriteBatch
 */
 
 class UserRepository(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
+    /** The Firestore collection of users. */
     private val users = db.collection(COLLECTION)
 
     /**
@@ -317,12 +318,17 @@ class UserRepository(private val db: FirebaseFirestore = FirebaseFirestore.getIn
     companion object {
         /** Name of the Firestore collection that holds user documents. */
         const val COLLECTION = "users"
+        /** The most changes put in one Firestore batch. */
         private const val BATCH_SIZE = 200
 
         // Same collection names the other repositories use.
+        /** Name of the Firestore collection of notifications. */
         private const val NOTIFICATIONS = "notifications"
+        /** Name of the Firestore collection of reservations. */
         private const val RESERVATIONS = "reservations"
+        /** Name of the Firestore collection of lotteries. */
         private const val LOTTERIES = "lotteries"
+        /** Name of the Firestore collection of campsites. */
         private const val CAMPSITES = "campsites"
     }
 }

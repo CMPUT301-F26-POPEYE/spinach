@@ -15,10 +15,13 @@ import org.junit.Test
 
 // This code was produced partly by Claude Opus 5.5, 29/11/2026 over the prompt "build the accessibility menu (#95)"
 
-// US 01.15.01
+/** Tests the accessibility settings, the theme they change and the motion setting (US 01.15.01). */
 class AccessibilitySettingsTest {
 
-    // Reset to Defaults uses these, and so does a profile saved before the settings existed
+    /**
+     * Defaults change nothing.
+     * Reset to Defaults uses these, and so does a profile saved before the settings existed.
+     */
     @Test
     fun defaultsChangeNothing() {
         val settings = User.newAccount("u1", "sam", User.Role.ENTRANT).accessibility
@@ -28,6 +31,7 @@ class AccessibilitySettingsTest {
         assertFalse(settings.reduceMotion)
     }
 
+    /** The four text sizes get bigger in order. */
     @Test
     fun theFourTextSizesGetBiggerInOrder() {
         assertEquals(listOf("Small", "Default", "Large", "Extra large"), TextSize.entries.map { it.label })
@@ -35,7 +39,10 @@ class AccessibilitySettingsTest {
         assertEquals(scales.sorted().distinct(), scales)
     }
 
-    // US 01.08.01: deleting the profile also clears these settings
+    /**
+     * Clear profile resets settings.
+     * US 01.08.01: deleting the profile also clears these settings.
+     */
     @Test
     fun clearProfileResetsSettings() {
         val user = User(id = "u1", accessibility = AccessibilitySettings(TextSize.LARGE, true, true))
@@ -43,6 +50,7 @@ class AccessibilitySettingsTest {
         assertEquals(AccessibilitySettings(), user.accessibility)
     }
 
+    /** Text size scales small and large styles. */
     @Test
     fun textSizeScalesSmallAndLargeStyles() {
         val scaled = Typography.scaledBy(TextSize.EXTRA_LARGE.scale)
@@ -59,6 +67,7 @@ class AccessibilitySettingsTest {
         }
     }
 
+    /** High contrast text is at least seven to one. */
     @Test
     fun highContrastTextIsAtLeastSevenToOne() {
         for (scheme in listOf(HighContrastLight, HighContrastDark)) {
@@ -69,6 +78,7 @@ class AccessibilitySettingsTest {
         }
     }
 
+    /** Reduce motion stops animations. */
     @Test
     fun reduceMotionStopsAnimations() {
         val motion = AppMotionScale()
@@ -77,7 +87,10 @@ class AccessibilitySettingsTest {
         assertEquals(0f, motion.scaleFactor, 0f)
     }
 
-    // Turning Reduce motion off must not turn animations back on if the phone has them off
+    /**
+     * The phone's own animation setting still counts.
+     * Turning Reduce motion off must not turn animations back on if the phone has them off.
+     */
     @Test
     fun thePhonesOwnAnimationSettingStillCounts() {
         val motion = AppMotionScale()
@@ -85,6 +98,7 @@ class AccessibilitySettingsTest {
         assertEquals(0f, motion.scaleFactor, 0f)
     }
 
+    /** Each text colour in the scheme with the background it is shown on. */
     private fun textPairs(s: ColorScheme): List<Pair<Color, Color>> {
         val surfaces = listOf(
             s.background, s.surface, s.surfaceVariant, s.surfaceBright, s.surfaceDim,
@@ -106,7 +120,7 @@ class AccessibilitySettingsTest {
         )
     }
 
-    // The WCAG contrast ratio, from 1 (the same colour) to 21 (black on white)
+    /** The WCAG contrast ratio, from 1 (the same colour) to 21 (black on white). */
     private fun contrast(a: Color, b: Color): Float {
         val lighter = maxOf(a.luminance(), b.luminance())
         val darker = minOf(a.luminance(), b.luminance())

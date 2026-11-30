@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 
+/** Shown when no campsite matches the search and filters. */
 private const val NO_RESULTS = "Sorry, There doesn't seem to be anything matching your search."
 
 

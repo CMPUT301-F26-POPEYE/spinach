@@ -13,6 +13,7 @@ import org.junit.Test
  */
 class SharedLotteryTest {
 
+    /** A lottery for one campsite, which other owners can join if it is open. */
     private fun lottery(open: Boolean = true, drawn: Boolean = false) = Lottery(
         id = "L1",
         campsiteId = "c1",
@@ -22,11 +23,13 @@ class SharedLotteryTest {
         drawn = drawn,
     )
 
+    /** Other owner can add own campsite to open lottery. */
     @Test
     fun otherOwnerCanAddOwnCampsiteToOpenLottery() {
         assertNull(lottery().addCampsiteError("owner2", "c2", "owner2"))
     }
 
+    /** Cannot add to lottery that is not open. */
     @Test
     fun cannotAddToLotteryThatIsNotOpen() {
         assertEquals(
@@ -35,11 +38,13 @@ class SharedLotteryTest {
         )
     }
 
+    /** Creator can add even if not open. */
     @Test
     fun creatorCanAddEvenIfNotOpen() {
         assertNull(lottery(open = false).addCampsiteError("owner1", "c3", "owner1"))
     }
 
+    /** Cannot add someone else's campsite. */
     @Test
     fun cannotAddSomeoneElsesCampsite() {
         assertEquals(
@@ -48,11 +53,13 @@ class SharedLotteryTest {
         )
     }
 
+    /** Cannot add missing campsite. */
     @Test
     fun cannotAddMissingCampsite() {
         assertNotNull(lottery().addCampsiteError("owner2", "gone", null))
     }
 
+    /** Cannot add after draw. */
     @Test
     fun cannotAddAfterDraw() {
         assertEquals(
@@ -61,6 +68,7 @@ class SharedLotteryTest {
         )
     }
 
+    /** Cannot add campsite twice. */
     @Test
     fun cannotAddCampsiteTwice() {
         assertEquals(
@@ -69,6 +77,7 @@ class SharedLotteryTest {
         )
     }
 
+    /** Owners lists creator first without duplicates. */
     @Test
     fun ownersListsCreatorFirstWithoutDuplicates() {
         val shared = lottery()
@@ -76,6 +85,7 @@ class SharedLotteryTest {
         assertEquals(listOf("owner1", "owner2"), shared.owners())
     }
 
+    /** New lottery is not shared by default. */
     @Test
     fun newLotteryIsNotSharedByDefault() {
         val plain = Lottery()

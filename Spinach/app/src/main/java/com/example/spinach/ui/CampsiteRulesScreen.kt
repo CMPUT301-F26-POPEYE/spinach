@@ -26,7 +26,7 @@ import com.example.spinach.CampsiteRulesRepository
 import com.example.spinach.RulesPolicy
 import com.example.spinach.ui.theme.SpinachTheme
 
-// US 02.11.01, owner side: write the rules and policies for one campsite.
+/** US 02.11.01, owner side: write the rules and policies for one campsite. */
 @Composable
 fun CampsiteRulesScreen(
     campsiteId: String,
@@ -84,9 +84,11 @@ fun CampsiteRulesScreen(
     }
 }
 
-// US 02.11.01, entrant side. Put this on the reservation screen and only enable the Reserve
-// button when RulesPolicy.canConfirm(rulesText, accepted) is true. Save accepted into
-// Reservation.rulesAcknowledged. It shows nothing when the campsite has no rules.
+/**
+ * US 02.11.01, entrant side. Put this on the reservation screen and only enable the Reserve
+ * button when RulesPolicy.canConfirm(rulesText, accepted) is true. Save accepted into
+ * Reservation.rulesAcknowledged. It shows nothing when the campsite has no rules.
+ */
 @Composable
 fun RulesAgreement(
     rulesText: String,
@@ -105,6 +107,7 @@ fun RulesAgreement(
     }
 }
 
+/** Android Studio preview: rules agreement, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun RulesAgreementPreview() {

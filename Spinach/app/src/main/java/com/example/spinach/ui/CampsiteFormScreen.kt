@@ -239,6 +239,7 @@ private fun FormField(
     )
 }
 
+/** Android Studio preview: campsite form, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun CampsiteFormPreview() {

@@ -24,7 +24,7 @@ import com.example.spinach.NotificationRules
 import com.example.spinach.UserNames
 import com.example.spinach.ui.theme.SpinachTheme
 
-// US 02.10.02: every notification this owner has sent, newest first.
+/** US 02.10.02: every notification this owner has sent, newest first. */
 @Composable
 fun SentNotificationsScreen(
     senderId: String,
@@ -51,6 +51,7 @@ fun SentNotificationsScreen(
     SentNotificationsContent(notifications = notifications, error = error, modifier = modifier, names = names)
 }
 
+/** The list of sent notifications. No Firebase in here, so it can be previewed with sample data. */
 @Composable
 fun SentNotificationsContent(
     notifications: List<Notification>,
@@ -95,6 +96,7 @@ fun SentNotificationsContent(
     }
 }
 
+/** Android Studio preview: sent notifications, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun SentNotificationsPreview() {
