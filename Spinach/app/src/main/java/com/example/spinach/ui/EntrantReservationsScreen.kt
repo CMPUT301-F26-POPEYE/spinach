@@ -132,7 +132,8 @@ fun EntrantReservationsScreen(
             }
         },
         // This code was produced partly by Claude Sonnet 5.5, 29/11/2026 over the prompt
-        // "help me with the message owner screen so it fully works".
+        // "help me proof-read this and help with changes"
+        // US 01.14.01: send the message, then tell the dialog how it went
         onSendMessage = { reservation, text, done ->
             messageRepository.send(reservation, entrantId, text) { result ->
                 result.onSuccess {
