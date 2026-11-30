@@ -75,12 +75,8 @@ fun EntrantApp(entrantId: String, modifier: Modifier = Modifier) {
                 body = "Coming soon: edit name, email and phone (US 01.07.03), delete profile (US 01.08.01), turn notifications off (US 01.10.01).",
                 modifier = Modifier.weight(1f),
             )
-            // Stub: scanning needs a camera library, and the QR format must match Ali's US 02.02.01
-            EntrantScreen.ScanQr -> StubScreen(
-                title = "Scan a QR code",
-                body = "Coming soon: scan a campsite's promotional QR code to open its details (US 01.12.01).",
-                modifier = Modifier.weight(1f),
-            )
+            // US 01.12.01 (Ali)
+            EntrantScreen.ScanQr -> ScanQrScreen(modifier = Modifier.weight(1f))
             EntrantScreen.Policy -> PolicyScreen(modifier = Modifier.weight(1f))
         }
     }
