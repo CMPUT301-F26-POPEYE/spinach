@@ -1,5 +1,6 @@
 package com.example.spinach
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.spinach.ui.ReviewsScreen
 import kotlinx.coroutines.CancellationException
 
 private const val NO_RESULTS = "Sorry, There doesn't seem to be anything matching your search."
@@ -25,6 +28,7 @@ private const val NO_RESULTS = "Sorry, There doesn't seem to be anything matchin
  * SearchScreen
  * The entrant's search screen. Flow: search bar -> searchCampsites -> filterCampsites (popup filters)
  * -> CampsiteList (summaries) -> tap an item -> CampsiteDetailsDialog (details + join the lottery waiting list).
+ * The popup can open ReviewsScreen, and Back from there returns to the popup.
  * The list is loaded again whenever the query or the applied filters change.
  *
  * To cover:
@@ -46,6 +50,8 @@ fun SearchScreen(modifier: Modifier = Modifier.Companion) {
     var message by remember { mutableStateOf<String?>(null) }
     var showFilters by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Campsite?>(null) }
+    var showReviews by remember { mutableStateOf(false) } // the reviews page of the selected campsite
+    val context = LocalContext.current
 
     // Runs on first display and again whenever the query or the applied filters change (the old run is cancelled).
     LaunchedEffect(query, filters) {
@@ -64,6 +70,22 @@ fun SearchScreen(modifier: Modifier = Modifier.Companion) {
             results = emptyList()
             message = e.message ?: "Could not load campsites"
         }
+    }
+
+    val campsite = selected
+    if (showReviews && campsite != null) {
+        BackHandler { showReviews = false }
+        ReviewsScreen(
+            campsite = campsite,
+            entrantId = remember { deviceEntrantId(context) },
+            // keeps the average up to date in the popup and the list
+            onCampsiteChanged = { updated ->
+                selected = updated
+                results = results.map { if (it.id == updated.id) updated else it }
+            },
+            modifier = modifier,
+        )
+        return
     }
 
     Column(modifier = modifier.padding(16.dp)) {
@@ -94,5 +116,11 @@ fun SearchScreen(modifier: Modifier = Modifier.Companion) {
         )
     }
 
-    selected?.let { CampsiteDetailsDialog(it) { selected = null } }
+    campsite?.let {
+        CampsiteDetailsDialog(
+            campsite = it,
+            onOpenReviews = { showReviews = true },
+            onDismiss = { selected = null },
+        )
+    }
 }

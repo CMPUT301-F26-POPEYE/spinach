@@ -86,7 +86,8 @@ fun summaryLines(campsite: Campsite): List<String> = listOf(
  * The lines shown in the details popup (US 01.01.05). The name is the popup's title, so it is not included.
  *
  * @param campsite The campsite to describe.
- * @return Location, rating, occupancy, tags (if any), map position, description and reviews.
+ * Reviews are not included, they are in ReviewsScreen.
+ * @return Location, rating, occupancy, tags (if any), map position and description.
  */
 fun detailLines(campsite: Campsite): List<String> = buildList {
     add(campsite.location)
@@ -96,9 +97,6 @@ fun detailLines(campsite: Campsite): List<String> = buildList {
     add("Map: ${campsite.mapCoordinates.latitude}, ${campsite.mapCoordinates.longitude}")
     add("")
     add(campsite.description)
-    add("")
-    add("Reviews:")
-    if (campsite.reviews.isEmpty()) add("No reviews yet") else campsite.reviews.forEach { add("• $it") }
 }
 
 /**
