@@ -121,6 +121,25 @@ class User (
             return true
         }
 
+        /**
+         * Makes the ADMIN role match whether the account is listed in the Firestore "admins"
+         * collection, which is only changed in the Firebase console (US 03.11.01). An admin
+         * can also act as an owner and an entrant. Someone no longer listed loses ADMIN.
+         * @param isAdmin Whether the account is listed as an admin.
+         * @return `true` if the roles changed and need saving.
+         */
+        fun syncAdminRole(isAdmin: Boolean): Boolean {
+            val before = roles.toList() to activeRole
+            if (isAdmin) {
+                for (role in listOf(Role.OWNER, Role.ADMIN)) {
+                    if (role !in roles) roles.add(role)
+                }
+            } else {
+                removeRole(Role.ADMIN)
+            }
+            return (roles.toList() to activeRole) != before
+        }
+
         // --------------------------------------------------------------- devices
 
         /**

@@ -27,6 +27,7 @@ private sealed interface EntrantScreen {
     data object Search : EntrantScreen
     data object Lotteries : EntrantScreen
     data object Reservations : EntrantScreen
+    data object Notifications : EntrantScreen
     data class Reserve(val lottery: Lottery) : EntrantScreen
     data object Profile : EntrantScreen
     data object ScanQr : EntrantScreen
@@ -63,6 +64,11 @@ fun EntrantApp(entrantId: String, modifier: Modifier = Modifier) {
                 entrantId = entrantId,
                 modifier = Modifier.weight(1f),
             )
+            // Notifications the entrant received, with sender names (Anas)
+            EntrantScreen.Notifications -> EntrantNotificationsScreen(
+                entrantId = entrantId,
+                modifier = Modifier.weight(1f),
+            )
             // US 01.04.01, 01.04.02, 01.05.01 (Karim)
             is EntrantScreen.Reserve -> ConfirmReservationScreen(
                 entrantId = entrantId,
@@ -88,6 +94,7 @@ private fun EntrantHome(onOpen: (EntrantScreen) -> Unit, modifier: Modifier = Mo
         "Search campsites" to EntrantScreen.Search,
         "My lotteries" to EntrantScreen.Lotteries,
         "My reservations" to EntrantScreen.Reservations,
+        "My notifications" to EntrantScreen.Notifications,
         "Scan a QR code" to EntrantScreen.ScanQr,
         "My profile" to EntrantScreen.Profile,
         "App policy and guidelines" to EntrantScreen.Policy,

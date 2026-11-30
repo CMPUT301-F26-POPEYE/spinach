@@ -204,11 +204,10 @@ fun UserLoginScreen(onLoggedIn: (User) -> Unit, modifier: Modifier = Modifier) {
         LoginStep.Details -> AccountDetailsForm(
             busy = busy,
             status = status,
-            onSubmit = { name, email, phoneNumber, role, adminPassword ->
+            onSubmit = { name, email, phoneNumber, role ->
                 val accounts = AccountRepository()
                 val user = User.newAccount(accounts.currentUserId.orEmpty(), accounts.currentUsername, role)
                 val problem = AccountRules.contactError(name, email)
-                    ?: if (role == User.Role.ADMIN) AccountRules.adminPasswordError(adminPassword) else null
                 if (problem == null && user.updateProfile(name, email, phoneNumber)) {
                     busy = true
                     status = ""
@@ -459,7 +458,6 @@ private fun AccountDetailsForm(
         email: String,
         phoneNumber: String,
         role: User.Role,
-        adminPassword: String,
     ) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -467,7 +465,6 @@ private fun AccountDetailsForm(
     var email by remember { mutableStateOf("") }
     var phoneNumber by remember { mutableStateOf("") }
     var role by remember { mutableStateOf(User.Role.ENTRANT) }
-    var adminPassword by remember { mutableStateOf("") }
 
     LoginColumn(modifier) {
         Text("Your details", style = MaterialTheme.typography.titleLarge)
@@ -487,15 +484,10 @@ private fun AccountDetailsForm(
         JoiningOption("Host campsites (you can book too)", selected = role == User.Role.OWNER, enabled = !busy) {
             role = User.Role.OWNER
         }
-        JoiningOption("Register as Admin", selected = role == User.Role.ADMIN, enabled = !busy) {
-            role = User.Role.ADMIN
-        }
-        if (role == User.Role.ADMIN) {
-            PasswordField(adminPassword, { adminPassword = it }, enabled = !busy, label = "Admin password")
-        }
+        // Admins aren't chosen here. They are listed in Firebase (see User.syncAdminRole).
         Button(
             enabled = !busy,
-            onClick = { onSubmit(name, email, phoneNumber, role, adminPassword) },
+            onClick = { onSubmit(name, email, phoneNumber, role) },
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(if (busy) "Saving..." else "Continue")
@@ -577,7 +569,7 @@ private fun DeviceAccountPickerPreview() {
 @Composable
 private fun AccountDetailsFormPreview() {
     SpinachTheme {
-        AccountDetailsForm(busy = false, status = "", onSubmit = { _, _, _, _, _ -> })
+        AccountDetailsForm(busy = false, status = "", onSubmit = { _, _, _, _ -> })
     }
 }
 
