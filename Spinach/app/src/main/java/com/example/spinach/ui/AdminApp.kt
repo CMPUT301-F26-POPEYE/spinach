@@ -36,6 +36,7 @@ import com.example.spinach.NotificationRepository
 import com.example.spinach.NotificationRules
 import com.example.spinach.ProfileSummary
 import com.example.spinach.Review
+import com.example.spinach.UserNames
 import com.google.firebase.firestore.ListenerRegistration
 
 
@@ -166,7 +167,11 @@ private fun AdminCampsitesScreen(modifier: Modifier = Modifier) {
         onDispose { registration.remove() }
     }
 
-    val shown = campsites.filter { AdminRules.matches(query, it.name, it.location, it.ownerId) }
+    // Show owners by name, not ID. The search box matches either.
+    val ownerNames = rememberUserNames(campsites.map { it.ownerId })
+    val shown = campsites.filter {
+        AdminRules.matches(query, it.name, it.location, it.ownerId, ownerNames[it.ownerId].orEmpty())
+    }
 
     Column(modifier = modifier) {
         SearchBox(query) { query = it }
@@ -183,7 +188,7 @@ private fun AdminCampsitesScreen(modifier: Modifier = Modifier) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(campsite.name.ifEmpty { "Unnamed campsite" }, style = MaterialTheme.typography.titleSmall)
                         Text(campsite.location, style = MaterialTheme.typography.bodyMedium)
-                        Text("Owner ${campsite.ownerId}", style = MaterialTheme.typography.bodySmall)
+                        Text("Owner ${UserNames.label(campsite.ownerId, ownerNames)}", style = MaterialTheme.typography.bodySmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { pending = campsite to CampsiteAction.REMOVE_CAMPSITE }) {
                                 Text("Remove campsite")
@@ -363,6 +368,8 @@ private fun AdminNotificationsScreen(modifier: Modifier = Modifier) {
     }
 
     val sorted = remember(notifications) { NotificationRules.newestFirst(notifications) }
+    // Show senders and recipients by name, not ID
+    val names = rememberUserNames(notifications.flatMap { listOf(it.senderId, it.recipientId) })
 
     Column(modifier = modifier) {
         error?.let { ScreenMessage("Could not load notifications: $it", isError = true) }
@@ -377,7 +384,8 @@ private fun AdminNotificationsScreen(modifier: Modifier = Modifier) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(notification.message)
                         Text(
-                            "From ${notification.senderId} to ${notification.recipientId}, ${formatDateTime(notification.createdAt)}",
+                            "From ${UserNames.label(notification.senderId, names)} to " +
+                                "${UserNames.label(notification.recipientId, names)}, ${formatDateTime(notification.createdAt)}",
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -405,6 +413,8 @@ private fun AdminMessagesScreen(modifier: Modifier = Modifier) {
     }
 
     val sorted = remember(messages) { MessageRules.newestFirst(messages) }
+    // Show senders and recipients by name, not ID
+    val names = rememberUserNames(messages.flatMap { listOf(it.senderId, it.recipientId) })
 
     Column(modifier = modifier) {
         error?.let { ScreenMessage("Could not load messages: $it", isError = true) }
@@ -425,7 +435,8 @@ private fun AdminMessagesScreen(modifier: Modifier = Modifier) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(message.text)
                         Text(
-                            "${message.campsiteName.ifEmpty { "Campsite" }}: ${message.senderId} to ${message.recipientId}, ${
+                            "${message.campsiteName.ifEmpty { "Campsite" }}: ${UserNames.label(message.senderId, names)} to " +
+                                "${UserNames.label(message.recipientId, names)}, ${
                                 formatDateTime(
                                     message.createdAt
                                 )
@@ -479,6 +490,9 @@ private fun AdminMessagesScreen(modifier: Modifier = Modifier) {
 
         // Review and action: true = rating, false = comment
         var pendingRemoval by remember { mutableStateOf<Pair<Review, Boolean>?>(null) }
+
+        // Show reviewers by name, not ID
+        val reviewerNames = rememberUserNames(reviews.map { it.authorId })
 
         // Load available campsites from Firestore
         DisposableEffect(Unit) {
@@ -635,7 +649,7 @@ private fun AdminMessagesScreen(modifier: Modifier = Modifier) {
 
                                 // Identify who submitted the content
                                 Text(
-                                    "Reviewer: ${review.authorId}",
+                                    "Reviewer: ${UserNames.label(review.authorId, reviewerNames)}",
                                     style = MaterialTheme.typography.bodySmall
                                 )
 

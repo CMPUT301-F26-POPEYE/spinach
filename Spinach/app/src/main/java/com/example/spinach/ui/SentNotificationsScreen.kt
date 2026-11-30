@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.example.spinach.Notification
 import com.example.spinach.NotificationRepository
 import com.example.spinach.NotificationRules
+import com.example.spinach.UserNames
 import com.example.spinach.ui.theme.SpinachTheme
 
 // US 02.10.02: every notification this owner has sent, newest first.
@@ -43,7 +44,10 @@ fun SentNotificationsScreen(
         onDispose { registration.remove() }
     }
 
-    SentNotificationsContent(notifications = notifications, error = error, modifier = modifier)
+    // Show who each notification went to by name, not ID
+    val names = rememberUserNames(notifications.map { it.recipientId })
+
+    SentNotificationsContent(notifications = notifications, error = error, modifier = modifier, names = names)
 }
 
 @Composable
@@ -51,6 +55,7 @@ fun SentNotificationsContent(
     notifications: List<Notification>,
     error: String?,
     modifier: Modifier = Modifier,
+    names: Map<String, String> = emptyMap(),
 ) {
     val sorted = remember(notifications) { NotificationRules.newestFirst(notifications) }
 
@@ -83,7 +88,7 @@ fun SentNotificationsContent(
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(notification.message, style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            text = "To ${notification.recipientId} on ${formatDateTime(notification.createdAt)}",
+                            text = "To ${UserNames.label(notification.recipientId, names)} on ${formatDateTime(notification.createdAt)}",
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -103,6 +108,7 @@ private fun SentNotificationsPreview() {
                 Notification(recipientId = "entrant-3", message = "Bring your own firewood", createdAt = 1_794_528_000_000L),
             ),
             error = null,
+            names = mapOf("entrant-1" to "Alex Camper", "entrant-3" to "Sam Hikes"),
         )
     }
 }

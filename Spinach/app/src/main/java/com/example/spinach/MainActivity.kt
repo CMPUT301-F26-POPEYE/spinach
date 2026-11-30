@@ -50,6 +50,19 @@ class MainActivity : ComponentActivity() {
                     if (ownerId.isNotBlank()) CampsiteRepository().ownerCampsites { campsites = it }
                 }
 
+                // US 03.11.01: admins are the accounts listed in the Firestore "admins"
+                // collection, so their roles are matched to that list after logging in.
+                // If the check fails, for example offline, the roles are left as they are.
+                LaunchedEffect(ownerId) {
+                    val signedIn = user ?: return@LaunchedEffect
+                    AccountRepository().isAdmin(signedIn.id).addOnSuccessListener { isAdmin ->
+                        if (user === signedIn && signedIn.syncAdminRole(isAdmin)) {
+                            activeRole = signedIn.activeRole
+                            UserRepository().save(signedIn)
+                        }
+                    }
+                }
+
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     val modifier = Modifier.padding(innerPadding)
                     val current = user
