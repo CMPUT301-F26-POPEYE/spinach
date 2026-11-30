@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.example.spinach.Lottery
 import com.example.spinach.LotteryRepository
 import com.example.spinach.ReservationQueries
+import com.example.spinach.UserNames
 import com.example.spinach.ui.theme.SpinachTheme
 
 // US 02.09.01: entrants on the waitlist of each lottery for one campsite.
@@ -36,7 +37,10 @@ fun WaitlistScreen(
         onDispose { registration.remove() }
     }
 
-    WaitlistContent(campsiteName = campsiteName, lotteries = lotteries, modifier = modifier)
+    // Show entrants by name, not ID
+    val names = rememberUserNames(lotteries.flatMap { it.waitlist + it.winners + it.losers })
+
+    WaitlistContent(campsiteName = campsiteName, lotteries = lotteries, modifier = modifier, names = names)
 }
 
 // No Firebase in here, so it can be previewed with sample data.
@@ -45,6 +49,7 @@ fun WaitlistContent(
     campsiteName: String,
     lotteries: List<Lottery>,
     modifier: Modifier = Modifier,
+    names: Map<String, String> = emptyMap(),
 ) {
     LazyColumn(modifier = modifier.fillMaxWidth()) {
         item {
@@ -73,8 +78,8 @@ fun WaitlistContent(
                 )
             }
             if (lottery.drawn) {
-                entrantSection("Winners (${lottery.winners.size})", lottery.winners, "Nobody was selected.")
-                entrantSection("Not selected (${lottery.losers.size})", lottery.losers, "Nobody missed out.")
+                entrantSection("Winners (${lottery.winners.size})", lottery.winners, "Nobody was selected.", names)
+                entrantSection("Not selected (${lottery.losers.size})", lottery.losers, "Nobody missed out.", names)
             } else {
                 val capacity = lottery.waitlistCapacity
                 val title = if (capacity == null) {
@@ -82,13 +87,18 @@ fun WaitlistContent(
                 } else {
                     "Waitlist (${lottery.waitlist.size} of $capacity)"
                 }
-                entrantSection(title, lottery.waitlist, "Nobody has joined yet.")
+                entrantSection(title, lottery.waitlist, "Nobody has joined yet.", names)
             }
         }
     }
 }
 
-private fun LazyListScope.entrantSection(title: String, ids: List<String>, emptyText: String) {
+private fun LazyListScope.entrantSection(
+    title: String,
+    ids: List<String>,
+    emptyText: String,
+    names: Map<String, String>,
+) {
     item {
         Text(
             text = title,
@@ -102,7 +112,7 @@ private fun LazyListScope.entrantSection(title: String, ids: List<String>, empty
         }
     } else {
         items(ids) { id ->
-            Text(text = id, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            Text(text = UserNames.label(id, names), modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
     }
 }
@@ -130,6 +140,10 @@ private fun WaitlistPreview() {
         ),
     )
     SpinachTheme {
-        WaitlistContent(campsiteName = "Lakeside Site 4", lotteries = sample)
+        WaitlistContent(
+            campsiteName = "Lakeside Site 4",
+            lotteries = sample,
+            names = (1..5).associate { "entrant-$it" to "Entrant $it" },
+        )
     }
 }
