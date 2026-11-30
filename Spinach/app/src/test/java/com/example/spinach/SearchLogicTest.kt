@@ -210,19 +210,11 @@ class SearchLogicTest {
         assertTrue("Tags: lake, quiet" in detailLines(campsite(tags = listOf("lake", "quiet"))))
     }
 
+    // Reviews are in ReviewsSection (US 01.13.02)
     @Test
-    fun detailsSayWhenThereAreNoReviews() {
-        val lines = detailLines(campsite())
-        assertTrue("Reviews:" in lines)
-        assertTrue("No reviews yet" in lines)
-    }
-
-    @Test
-    fun detailsListEveryReview() {
-        val lines = detailLines(campsite(reviews = listOf("Great view", "Very clean")))
-        assertTrue("• Great view" in lines)
-        assertTrue("• Very clean" in lines)
-        assertTrue("No reviews yet" !in lines)
+    fun detailsDoNotIncludeReviews() {
+        val lines = detailLines(campsite(reviews = listOf("Great view")))
+        assertTrue(lines.none { "Great view" in it || "Reviews" in it })
     }
 
     // ----------------------------------------------------- US 01.01.06 lottery section

@@ -101,6 +101,7 @@ fun ScanQrScreen(modifier: Modifier = Modifier) {
             campsite = current,
             onBack = { campsite = null },
             modifier = modifier,
+            backLabel = "← Back To Scan",
         )
         return
     }

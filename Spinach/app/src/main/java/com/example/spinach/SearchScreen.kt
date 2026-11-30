@@ -24,7 +24,8 @@ private const val NO_RESULTS = "Sorry, There doesn't seem to be anything matchin
 /**
  * SearchScreen
  * The entrant's search screen. Flow: search bar -> searchCampsites -> filterCampsites (popup filters)
- * -> CampsiteList (summaries) -> tap an item -> CampsiteDetailsScreen
+ * -> CampsiteList (summaries) -> tap an item -> CampsiteDetailsScreen (details, joining the lottery
+ * waiting list, and reviews).
  * The list is loaded again whenever the query or the applied filters change.
  *
  * The page functionality was modified with the use of Claude using the prompt 'how would i wire this page instead of the popup'
@@ -73,6 +74,10 @@ fun SearchScreen(modifier: Modifier = Modifier.Companion) {
         CampsiteDetailsScreen(
             campsite = current,
             onBack = { selected = null },
+            // keeps the average rating in the list up to date
+            onCampsiteChanged = { updated ->
+                results = results.map { if (it.id == updated.id) updated else it }
+            },
             modifier = modifier,
         )
     } else {
