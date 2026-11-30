@@ -2,6 +2,7 @@ package com.example.spinach.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -300,7 +301,7 @@ fun UserProfileOptions(
         } else {
             Text("No profile image")
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 enabled = !busy,
                 onClick = {
@@ -339,7 +340,7 @@ fun UserProfileOptions(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Receive notifications")
+            Text("Receive notifications", modifier = Modifier.weight(1f))
             Switch(
                 checked = notificationsEnabled,
                 onCheckedChange = { setNotifications(it) },
@@ -352,7 +353,7 @@ fun UserProfileOptions(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Log in with this device")
+                Text("Log in with this device", modifier = Modifier.weight(1f))
                 Switch(
                     checked = deviceLogin,
                     onCheckedChange = { if (it) confirmingDeviceLogin = true else disableDeviceLogin() },
@@ -411,7 +412,10 @@ fun UserProfileOptions(
             onDismissRequest = { closeDeviceLoginDialog() },
             title = { Text("Log in with this device?") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Text("Anyone using this device can log in as you with Login with passkey.")
                     PasswordField(deviceLoginPassword, { deviceLoginPassword = it }, enabled = true)
                 }
@@ -434,7 +438,10 @@ fun UserProfileOptions(
             onDismissRequest = { closeDeleteDialog() },
             title = { Text("Delete your account?") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Text(
                         "This can't be undone. Your active reservations will be cancelled, " +
                             "you will be removed from every lottery, and any campsites you " +

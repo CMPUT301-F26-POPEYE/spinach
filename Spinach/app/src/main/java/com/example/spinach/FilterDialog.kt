@@ -2,17 +2,24 @@ package com.example.spinach
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.DateRangePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
@@ -72,7 +79,10 @@ fun FilterDialog(
         onDismissRequest = onDismiss,
         title = { Text("Filters") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(
                     value = location,
                     onValueChange = { location = it },
@@ -88,7 +98,7 @@ fun FilterDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row {
+                FlowRow {
                     OutlinedButton(onClick = { showPicker = true }) {
                         val s = start
                         val e = end ?: s
@@ -121,7 +131,7 @@ fun FilterDialog(
             ) { Text("Apply") }
         },
         dismissButton = {
-            Row {
+            FlowRow {
                 TextButton(onClick = { onApply(CampsiteFilters()) }) { Text("Clear all") }
                 TextButton(onClick = onDismiss) { Text("Cancel") }
             }
@@ -147,7 +157,22 @@ fun FilterDialog(
             },
             dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Cancel") } },
         ) {
-            DateRangePicker(state = pickerState, modifier = Modifier.height(500.dp))
+            DateRangePicker(
+                state = pickerState,
+                modifier = Modifier.height(500.dp),
+                // smaller than Material's heading, which breaks mid-word at the largest text size (US 01.15.01)
+                headline = {
+                    ProvideTextStyle(MaterialTheme.typography.titleMedium) {
+                        DateRangePickerDefaults.DateRangePickerHeadline(
+                            selectedStartDateMillis = pickerState.selectedStartDateMillis,
+                            selectedEndDateMillis = pickerState.selectedEndDateMillis,
+                            displayMode = pickerState.displayMode,
+                            dateFormatter = remember { DatePickerDefaults.dateFormatter() },
+                            modifier = Modifier.padding(start = 64.dp, end = 12.dp, bottom = 12.dp),
+                        )
+                    }
+                },
+            )
         }
     }
 }

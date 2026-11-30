@@ -27,6 +27,7 @@ import android.provider.Settings
 * @property trustedDeviceIds Devices that can skip the password (US 01.09.01).
 * @property profileImage The user's profile picture as Base64 JPEG text made by [ProfileImage.encode],
 * or null for no picture. Set, replaced and cleared from the profile screen.
+* @property accessibility Text size, contrast and motion settings (US 01.15.01).
 *
  */
 class User (
@@ -40,6 +41,7 @@ class User (
     var activeRole: Role = Role.ENTRANT,
     var trustedDeviceIds: MutableList<String> = mutableListOf(),
     var profileImage: String? = null,
+    var accessibility: AccessibilitySettings = AccessibilitySettings(),
     ) {
 
         /** Roles a single user can act as (US 03.11.01). */
@@ -83,6 +85,7 @@ class User (
             phoneNumber = null
             notificationsEnabled = false
             profileImage = null
+            accessibility = AccessibilitySettings()
         }
 
         // ---------------------------------------------------------------- roles
