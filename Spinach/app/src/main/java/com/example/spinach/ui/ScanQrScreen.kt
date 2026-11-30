@@ -36,11 +36,11 @@ import kotlinx.coroutines.launch
  * The camera screen comes from Google's code scanner (Google Play services), so the app needs
  * no camera permission and no camera code of its own. The scanned text is checked by
  * [QRCodeService.resolve]: a matching campsite opens in [CampsiteDetailsScreen], the same
- * page Search uses, where the entrant can also join its lottery. An unrecognized code or a
- * removed campsite shows an error message instead.
+ * page Search uses, where the entrant can also join its lottery. Going back returns to the
+ * scan screen. An unrecognized code or a removed campsite shows an error message instead.
  *
- * The entrant is identified by the device ID inside [CampsiteDetailsScreen], so no account
- * setup is needed to scan (US 01.09.01).
+ * The entrant is identified inside [CampsiteDetailsScreen], so nothing extra is needed to
+ * scan (US 01.09.01).
  *
  * To cover:
  * - US 01.12.01 As an entrant, I want to view campsite details by scanning the promotional
@@ -94,10 +94,11 @@ fun ScanQrScreen(modifier: Modifier = Modifier) {
             .addOnFailureListener { message = it.message ?: "Could not open the scanner" }
     }
 
-    val scanned = campsite
-    if (scanned != null) {
+    val current = campsite
+    if (current != null) {
+        // Full page, the same as Search
         CampsiteDetailsScreen(
-            campsite = scanned,
+            campsite = current,
             onBack = { campsite = null },
             modifier = modifier,
             backLabel = "← Back To Scan",
