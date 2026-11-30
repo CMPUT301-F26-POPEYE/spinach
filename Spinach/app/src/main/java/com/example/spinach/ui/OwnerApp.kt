@@ -332,8 +332,9 @@ private fun CampsiteMenu(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        CampScene(
-            seed = campsite.id,
+        CampsitePhoto(
+            campsite = campsite,
+            description = "Photo of ${campsite.name}",
             modifier = Modifier
                 .fillMaxWidth()
                 .height(160.dp)

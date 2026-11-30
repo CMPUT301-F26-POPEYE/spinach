@@ -93,6 +93,11 @@ fun CampsiteFormScreen(
 
         FormField("Tags (comma separated)", tags) { tags = it }
         FormField("Image URL (optional)", imageUrl, KeyboardType.Uri) { imageUrl = it }
+        Text(
+            "Use a link straight to a picture, starting with https://",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
         Button(
             modifier = Modifier.fillMaxWidth(),

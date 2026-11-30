@@ -7,7 +7,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.ui.draw.clip
 import com.example.spinach.ui.AppIcon
 import com.example.spinach.ui.BackButton
-import com.example.spinach.ui.CampScene
+import com.example.spinach.ui.CampsitePhoto
 import com.example.spinach.ui.IconLine
 import com.example.spinach.ui.PageTitle
 import com.example.spinach.ui.Pill
@@ -112,8 +112,9 @@ fun CampsiteDetailsScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            CampScene(
-                seed = campsite.id,
+            CampsitePhoto(
+                campsite = currentCampsite,
+                description = "Photo of ${currentCampsite.name}",
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(200.dp)

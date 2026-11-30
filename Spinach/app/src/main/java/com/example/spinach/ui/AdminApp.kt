@@ -7,7 +7,10 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.FilterChip
+import com.example.spinach.CampsitePhotos
 import com.example.spinach.R
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -322,7 +325,7 @@ private fun AdminProfilesScreen(modifier: Modifier = Modifier) {
     }
 }
 
-// US 03.06.01 browse, US 03.03.01 remove. Shows the image address because the app has no image loader yet.
+// US 03.06.01 browse, US 03.03.01 remove. The address is shown too, for images that can't be loaded.
 @Composable
 private fun AdminImagesScreen(modifier: Modifier = Modifier) {
     var campsites by remember { mutableStateOf<List<Campsite>>(emptyList()) }
@@ -355,8 +358,21 @@ private fun AdminImagesScreen(modifier: Modifier = Modifier) {
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp),
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         Text(image.campsiteName.ifEmpty { "Unnamed campsite" }, style = MaterialTheme.typography.titleSmall)
+                        LinkedPhoto(
+                            link = image.url.trim().takeIf { CampsitePhotos.isPhotoLink(it) },
+                            description = "Photo of ${image.campsiteName}",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(160.dp)
+                                .clip(MaterialTheme.shapes.medium),
+                        ) {
+                            EmptyState(AppIcon.Drawable(R.drawable.ic_image), "No picture to show")
+                        }
                         Text(image.url, style = MaterialTheme.typography.bodySmall)
                         OutlinedButton(onClick = { pending = image }) { Text("Remove image") }
                     }
