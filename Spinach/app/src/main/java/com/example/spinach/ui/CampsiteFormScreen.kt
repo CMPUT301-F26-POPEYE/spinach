@@ -72,10 +72,7 @@ fun CampsiteFormScreen(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            if (editing) "Edit campsite" else "Register a campsite",
-            style = MaterialTheme.typography.titleLarge,
-        )
+        PageTitle(if (editing) "Edit campsite" else "Register a campsite")
 
         FormField("Name", name) { name = it }
         FormField("Location", location) { location = it }
@@ -98,6 +95,7 @@ fun CampsiteFormScreen(
         FormField("Image URL (optional)", imageUrl, KeyboardType.Uri) { imageUrl = it }
 
         Button(
+            modifier = Modifier.fillMaxWidth(),
             enabled = !saving,
             onClick = {
                 val error = campsiteFormError(name, location, description, occupancy, latitude, longitude, tags)

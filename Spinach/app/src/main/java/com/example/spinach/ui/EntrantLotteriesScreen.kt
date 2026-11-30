@@ -1,5 +1,9 @@
 package com.example.spinach.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import com.example.spinach.R
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -7,7 +11,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -141,6 +144,7 @@ fun EntrantLotteriesContent(
     var toDecline by remember { mutableStateOf<Lottery?>(null) }
 
     LazyColumn(modifier = modifier.fillMaxWidth()) {
+        item { PageTitle("My lotteries", Modifier.padding(16.dp)) }
         if (error != null) {
             item {
                 Text(
@@ -170,10 +174,7 @@ fun EntrantLotteriesContent(
         }
         if (waiting.isEmpty()) {
             item {
-                Text(
-                    text = "You are not on any waiting list.",
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+                EmptyState(AppIcon.Drawable(R.drawable.ic_ticket), "You are not on any waiting list.")
             }
         } else {
             items(waiting) { lottery ->
@@ -191,10 +192,7 @@ fun EntrantLotteriesContent(
         }
         if (won.isEmpty() && lost.isEmpty()) {
             item {
-                Text(
-                    text = "No results yet.",
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+                EmptyState(AppIcon.Vector(Icons.Filled.Star), "No results yet.")
             }
         }
 
@@ -272,12 +270,13 @@ fun EntrantLotteriesContent(
 
 @Composable
 private fun WaitingLotteryCard(lottery: Lottery, onLeave: () -> Unit) {
-    Card(
+    SpinachCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Pill("Waiting", tone = PillTone.AMBER)
             Text(
                 text = "Registration " +
                         ReservationQueries.formatDay(lottery.registrationStart) + " to " +
@@ -300,15 +299,15 @@ private fun WaitingLotteryCard(lottery: Lottery, onLeave: () -> Unit) {
  */
 @Composable
 private fun ResultCard(lottery: Lottery, result: LotteryResult, onReserve: (() -> Unit)?, onDecline: (() -> Unit)?) {
-    Card(
+    SpinachCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(
-                text = EntrantLotteryRules.resultTitle(result).orEmpty(),
-                style = MaterialTheme.typography.titleSmall,
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Pill(
+                EntrantLotteryRules.resultTitle(result).orEmpty(),
+                tone = if (result == LotteryResult.WON) PillTone.GREEN else PillTone.NEUTRAL,
             )
             Text(
                 text = EntrantLotteryRules.resultMessage(result).orEmpty(),

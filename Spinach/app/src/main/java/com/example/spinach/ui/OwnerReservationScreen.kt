@@ -1,5 +1,6 @@
 package com.example.spinach.ui
 
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -140,6 +140,7 @@ fun OwnerReservationsContent(
     val rejected = remember(reservations) { ReservationQueries.rejected(reservations) }
 
     LazyColumn(modifier = modifier.fillMaxWidth()) {
+        item { PageTitle("Bookings", Modifier.padding(16.dp)) }
         if (error != null) {
             item {
                 Text(
@@ -157,6 +158,8 @@ fun OwnerReservationsContent(
             items(active) { reservation ->
                 ReservationCard(
                     reservation = reservation,
+                    label = "Active",
+                    tone = PillTone.GREEN,
                     canReject = ReservationQueries.canReject(reservation, today),
                     onReject = onReject,
                     onMessage = onMessage,
@@ -168,21 +171,21 @@ fun OwnerReservationsContent(
         if (past.isEmpty()) {
             item { EmptyMessage("No past reservations.") }
         } else {
-            items(past) { ReservationCard(reservation = it, onMessage = onMessage) }
+            items(past) { ReservationCard(reservation = it, label = "Past", onMessage = onMessage) }
         }
 
         item { SectionHeader("Cancelled reservations (${cancelled.size})") }
         if (cancelled.isEmpty()) {
             item { EmptyMessage("No cancelled reservations.") }
         } else {
-            items(cancelled) { ReservationCard(reservation = it, onMessage = onMessage) }
+            items(cancelled) { ReservationCard(reservation = it, label = "Cancelled", tone = PillTone.AMBER, onMessage = onMessage) }
         }
 
         item { SectionHeader("Rejected reservations (${rejected.size})") }
         if (rejected.isEmpty()) {
             item { EmptyMessage("No rejected reservations.") }
         } else {
-            items(rejected) { ReservationCard(reservation = it) }
+            items(rejected) { ReservationCard(reservation = it, label = "Rejected", tone = PillTone.RED) }
         }
     }
 }
@@ -208,16 +211,18 @@ private fun EmptyMessage(message: String) {
 @Composable
 private fun ReservationCard(
     reservation: Reservation,
+    label: String,
+    tone: PillTone = PillTone.NEUTRAL,
     canReject: Boolean = false,
     onReject: (Reservation) -> Unit = {},
     onMessage: ((Reservation) -> Unit)? = null,
 ) {
-    Card(
+    SpinachCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = reservation.campsiteName.ifEmpty { "Unnamed campsite" },
                 style = MaterialTheme.typography.titleSmall,
@@ -226,10 +231,14 @@ private fun ReservationCard(
                 text = ReservationQueries.describeDates(reservation.dates),
                 style = MaterialTheme.typography.bodyMedium,
             )
+            Pill(label, tone = tone, modifier = Modifier.padding(vertical = 8.dp))
             if (reservation.status == ReservationStatus.ACTIVE && onMessage != null || canReject) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     if (onMessage != null && reservation.entrantId.isNotBlank()) {
-                        OutlinedButton(onClick = { onMessage(reservation) }) { Text("Message") }
+                        FilledTonalButton(onClick = { onMessage(reservation) }) { Text("Message") }
                     }
                     if (canReject) {
                         OutlinedButton(onClick = { onReject(reservation) }) { Text("Reject") }

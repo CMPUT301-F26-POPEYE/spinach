@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -194,22 +193,18 @@ fun ConfirmReservationContent(
 ) {
     LazyColumn(modifier = modifier.fillMaxWidth()) {
         item {
-            Text(
-                text = "Reserve your campsite",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(16.dp),
-            )
+            PageTitle("Reserve your campsite", Modifier.padding(16.dp))
         }
 
         if (confirmation != null) {
             // US 01.05.01: the confirmation
             item {
-                Card(
+                SpinachCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp),
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Text(
                             text = EntrantReservationRules.CONFIRMATION_TITLE,
                             style = MaterialTheme.typography.titleSmall,
@@ -280,12 +275,18 @@ fun ConfirmReservationContent(
 
             // US 02.11.01: the entrant must confirm they read the rules
             item {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text("Campsite rules", style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        text = rulesText.ifBlank { "The owner has not added any rules for this campsite." },
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                SpinachCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text("Campsite rules", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            text = rulesText.ifBlank { "The owner has not added any rules for this campsite." },
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                 }
             }
             item {
@@ -312,7 +313,9 @@ fun ConfirmReservationContent(
                 Button(
                     onClick = onConfirm,
                     enabled = selectedDays.isNotEmpty() && rulesAcknowledged,
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
                 ) {
                     Text("Confirm reservation")
                 }

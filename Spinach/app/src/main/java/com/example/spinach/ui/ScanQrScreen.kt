@@ -1,11 +1,11 @@
 package com.example.spinach.ui
 
+import com.example.spinach.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -110,8 +110,11 @@ fun ScanQrScreen(modifier: Modifier = Modifier) {
         modifier = modifier.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Scan a QR code", style = MaterialTheme.typography.titleLarge)
-        Text("Scan a campsite's promotional QR code to see its details.")
+        PageTitle("Scan a QR code")
+        EmptyState(
+            AppIcon.Drawable(R.drawable.ic_qr),
+            "Scan a campsite's promotional QR code to see its details.",
+        )
         Button(onClick = ::startScan, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
             Text("Scan")
         }

@@ -1,5 +1,11 @@
 package com.example.spinach.ui
 
+import com.example.spinach.R
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -339,8 +345,8 @@ private fun LoginColumn(modifier: Modifier = Modifier, content: @Composable Colu
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content,
     )
 }
@@ -390,7 +396,22 @@ private fun LogInForm(
     var password by remember { mutableStateOf("") }
 
     LoginColumn(modifier) {
-        Text("Welcome to Spinach", style = MaterialTheme.typography.titleLarge)
+        CampScene(
+            seed = "welcome",
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp)
+                .clip(MaterialTheme.shapes.extraLarge),
+        )
+        Icon(
+            painterResource(R.drawable.ic_leaf),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .size(40.dp),
+        )
+        PageTitle("Welcome to Spinach", subtitle = "Find a campsite, join its lottery, and get outside")
         UsernameField(username, { username = it }, enabled = !busy)
         PasswordField(password, { password = it }, enabled = !busy)
         Button(
@@ -434,7 +455,7 @@ private fun CreateAccountForm(
         TextButton(onClick = onBack, enabled = !busy) {
             Text("Back")
         }
-        Text("Create your account", style = MaterialTheme.typography.titleLarge)
+        PageTitle("Create your account")
         UsernameField(username, { username = it }, enabled = !busy)
         PasswordField(password, { password = it }, enabled = !busy)
         PasswordField(confirmPassword, { confirmPassword = it }, enabled = !busy, label = "Confirm password")
@@ -467,7 +488,7 @@ private fun AccountDetailsForm(
     var role by remember { mutableStateOf(User.Role.ENTRANT) }
 
     LoginColumn(modifier) {
-        Text("Your details", style = MaterialTheme.typography.titleLarge)
+        PageTitle("Your details")
         ContactFields(
             name = name,
             email = email,

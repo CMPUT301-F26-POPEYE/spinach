@@ -1,5 +1,7 @@
 package com.example.spinach.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -61,11 +63,7 @@ fun BookedDatesContent(
 ) {
     LazyColumn(modifier = modifier.fillMaxWidth()) {
         item {
-            Text(
-                text = "Booked dates for $campsiteName",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(16.dp),
-            )
+            PageTitle("Booked dates for $campsiteName", Modifier.padding(16.dp))
         }
         if (error != null) {
             item {
@@ -78,19 +76,21 @@ fun BookedDatesContent(
         }
         if (bookedDates.isEmpty()) {
             item {
-                Text(
-                    text = "No upcoming booked dates.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+                EmptyState(AppIcon.Vector(Icons.Filled.DateRange), "No upcoming booked dates.")
             }
         } else {
             items(bookedDates) { day ->
-                Text(
-                    text = ReservationQueries.formatDay(day),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                )
+                SpinachCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                ) {
+                    IconLine(
+                        AppIcon.Vector(Icons.Filled.DateRange),
+                        ReservationQueries.formatDay(day),
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
             }
         }
     }

@@ -1,11 +1,12 @@
 package com.example.spinach.ui
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,10 +44,12 @@ fun SendNotificationScreen(
     val waiting = NotificationRules.waitlistedPairs(lotteries).map { it.second }.distinct().size
 
     Column(
-        modifier = modifier.padding(16.dp),
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Notify the waitlist for $campsiteName", style = MaterialTheme.typography.titleMedium)
+        PageTitle("Notify the waitlist for $campsiteName")
         Text("$waiting entrants are waiting for a draw.")
         OutlinedTextField(
             value = text,
@@ -55,6 +58,7 @@ fun SendNotificationScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         Button(
+            modifier = Modifier.fillMaxWidth(),
             enabled = !sending,
             onClick = {
                 sending = true

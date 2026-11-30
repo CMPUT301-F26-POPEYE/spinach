@@ -1,5 +1,13 @@
 package com.example.spinach.ui
 
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.FilterChip
+import com.example.spinach.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -51,32 +58,24 @@ import com.google.firebase.firestore.ListenerRegistration
  * "CMPUT 301 Admin Ratings and Reviews",
  * November 28, 2026.
  */
-private enum class AdminScreen(val title: String) {
-    Home("Admin"),
+private enum class AdminScreen(val label: String) {
     Campsites("Campsites"),
     Profiles("Profiles"),
     Images("Images"),
-    RatingsReviews("Ratings and reviews"), // Admin moderation
-    Notifications("Notification log"),
-    Messages("Message log"),
+    RatingsReviews("Reviews"), // Admin moderation
+    Logs("Logs"),
 }
 
 // The admin side of the app. Show it only to a user for whom AdminRepository.isAdmin is true.
 // US 03.01.01 to 03.08.01, 03.12.01. US 03.11.01 is the switch in MainActivity back to the owner screens.
 @Composable
 fun AdminApp(modifier: Modifier = Modifier) {
-    var screen by remember { mutableStateOf(AdminScreen.Home) }
+    var screen by remember { mutableStateOf(AdminScreen.Campsites) }
 
-    BackHandler(enabled = screen != AdminScreen.Home) { screen = AdminScreen.Home }
+    BackHandler(enabled = screen != AdminScreen.Campsites) { screen = AdminScreen.Campsites }
 
     Column(modifier = modifier.fillMaxSize()) {
-        if (screen != AdminScreen.Home) {
-            TextButton(onClick = { screen = AdminScreen.Home }, modifier = Modifier.padding(start = 8.dp)) {
-                Text("Back")
-            }
-        }
         when (screen) {
-            AdminScreen.Home -> AdminHome(onOpen = { screen = it }, modifier = Modifier.weight(1f))
             AdminScreen.Campsites -> AdminCampsitesScreen(modifier = Modifier.weight(1f))
             AdminScreen.Profiles -> AdminProfilesScreen(modifier = Modifier.weight(1f))
             AdminScreen.Images -> AdminImagesScreen(modifier = Modifier.weight(1f))
@@ -85,23 +84,49 @@ fun AdminApp(modifier: Modifier = Modifier) {
             AdminScreen.RatingsReviews -> AdminRatingsReviewsScreen(
                 modifier = Modifier.weight(1f)
             )
-            AdminScreen.Notifications -> AdminNotificationsScreen(modifier = Modifier.weight(1f))
-            AdminScreen.Messages -> AdminMessagesScreen(modifier = Modifier.weight(1f))
+            AdminScreen.Logs -> AdminLogsScreen(modifier = Modifier.weight(1f))
         }
+        AppTabs(
+            tabs = AdminScreen.entries.map { AppTab(it, it.label, it.icon()) },
+            selected = screen,
+            onSelect = { screen = it },
+        )
     }
 }
 
+private fun AdminScreen.icon(): AppIcon = when (this) {
+    AdminScreen.Campsites -> AppIcon.Drawable(R.drawable.ic_tent)
+    AdminScreen.Profiles -> AppIcon.Vector(Icons.Filled.Person)
+    AdminScreen.Images -> AppIcon.Drawable(R.drawable.ic_image)
+    AdminScreen.RatingsReviews -> AppIcon.Vector(Icons.Filled.Star)
+    AdminScreen.Logs -> AppIcon.Vector(Icons.AutoMirrored.Filled.List)
+}
+
+// US 03.08.01 and US 03.12.01
 @Composable
-private fun AdminHome(onOpen: (AdminScreen) -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text("Admin", style = MaterialTheme.typography.titleLarge)
-        for (target in AdminScreen.entries.filter { it != AdminScreen.Home }) {
-            OutlinedButton(onClick = { onOpen(target) }, modifier = Modifier.fillMaxWidth()) {
-                Text(target.title)
-            }
+private fun AdminLogsScreen(modifier: Modifier = Modifier) {
+    var showMessages by remember { mutableStateOf(false) }
+
+    Column(modifier = modifier) {
+        FlowRow(
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilterChip(
+                selected = !showMessages,
+                onClick = { showMessages = false },
+                label = { Text("Notifications") },
+            )
+            FilterChip(
+                selected = showMessages,
+                onClick = { showMessages = true },
+                label = { Text("Messages") },
+            )
+        }
+        if (showMessages) {
+            AdminMessagesScreen(modifier = Modifier.weight(1f))
+        } else {
+            AdminNotificationsScreen(modifier = Modifier.weight(1f))
         }
     }
 }
@@ -129,6 +154,7 @@ private fun SearchBox(query: String, onChange: (String) -> Unit) {
         value = query,
         onValueChange = onChange,
         label = { Text("Search") },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
         singleLine = true,
         modifier = Modifier
             .fillMaxWidth()
@@ -174,22 +200,26 @@ private fun AdminCampsitesScreen(modifier: Modifier = Modifier) {
     }
 
     Column(modifier = modifier) {
+        PageTitle("Campsites", Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
         SearchBox(query) { query = it }
         error?.let { ScreenMessage("Could not load campsites: $it", isError = true) }
         if (status.isNotEmpty()) ScreenMessage(status)
         LazyColumn(modifier = Modifier.fillMaxWidth()) {
-            if (shown.isEmpty()) item { ScreenMessage("No campsites.") }
+            if (shown.isEmpty()) item { EmptyState(AppIcon.Drawable(R.drawable.ic_tent), "No campsites.") }
             items(shown) { campsite ->
-                Card(
+                SpinachCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp),
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Text(campsite.name.ifEmpty { "Unnamed campsite" }, style = MaterialTheme.typography.titleSmall)
                         Text(campsite.location, style = MaterialTheme.typography.bodyMedium)
                         Text("Owner ${UserNames.label(campsite.ownerId, ownerNames)}", style = MaterialTheme.typography.bodySmall)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             OutlinedButton(onClick = { pending = campsite to CampsiteAction.REMOVE_CAMPSITE }) {
                                 Text("Remove campsite")
                             }
@@ -251,18 +281,19 @@ private fun AdminProfilesScreen(modifier: Modifier = Modifier) {
     val shown = profiles.filter { AdminRules.matches(query, it.name, it.email, it.phone, it.id) }
 
     Column(modifier = modifier) {
+        PageTitle("Profiles", Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
         SearchBox(query) { query = it }
         error?.let { ScreenMessage("Could not load profiles: $it", isError = true) }
         if (status.isNotEmpty()) ScreenMessage(status)
         LazyColumn(modifier = Modifier.fillMaxWidth()) {
-            if (shown.isEmpty()) item { ScreenMessage("No profiles.") }
+            if (shown.isEmpty()) item { EmptyState(AppIcon.Vector(Icons.Filled.Person), "No profiles.") }
             items(shown) { profile ->
-                Card(
+                SpinachCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp),
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Text(profile.name.ifEmpty { "No name" }, style = MaterialTheme.typography.titleSmall)
                         if (profile.email.isNotEmpty()) Text(profile.email)
                         if (profile.phone.isNotEmpty()) Text(profile.phone)
@@ -313,17 +344,18 @@ private fun AdminImagesScreen(modifier: Modifier = Modifier) {
     val images = remember(campsites) { AdminRules.images(campsites) }
 
     Column(modifier = modifier) {
+        PageTitle("Images", Modifier.padding(16.dp))
         error?.let { ScreenMessage("Could not load images: $it", isError = true) }
         if (status.isNotEmpty()) ScreenMessage(status)
         LazyColumn(modifier = Modifier.fillMaxWidth()) {
-            if (images.isEmpty()) item { ScreenMessage("No uploaded images.") }
+            if (images.isEmpty()) item { EmptyState(AppIcon.Drawable(R.drawable.ic_image), "No uploaded images.") }
             items(images) { image ->
-                Card(
+                SpinachCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp),
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Text(image.campsiteName.ifEmpty { "Unnamed campsite" }, style = MaterialTheme.typography.titleSmall)
                         Text(image.url, style = MaterialTheme.typography.bodySmall)
                         OutlinedButton(onClick = { pending = image }) { Text("Remove image") }
@@ -376,12 +408,12 @@ private fun AdminNotificationsScreen(modifier: Modifier = Modifier) {
         LazyColumn(modifier = Modifier.fillMaxWidth()) {
             item { Text("All notifications (${sorted.size})", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp)) }
             items(sorted) { notification ->
-                Card(
+                SpinachCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp),
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Text(notification.message)
                         Text(
                             "From ${UserNames.label(notification.senderId, names)} to " +
@@ -427,12 +459,12 @@ private fun AdminMessagesScreen(modifier: Modifier = Modifier) {
                 )
             }
             items(sorted) { message ->
-                Card(
+                SpinachCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp),
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Text(message.text)
                         Text(
                             "${message.campsiteName.ifEmpty { "Campsite" }}: ${UserNames.label(message.senderId, names)} to " +
@@ -537,9 +569,8 @@ private fun AdminMessagesScreen(modifier: Modifier = Modifier) {
         }
 
         Column(modifier = modifier) {
-            Text(
-                text = "Moderate ratings and reviews",
-                style = MaterialTheme.typography.titleLarge,
+            PageTitle(
+                "Moderate ratings and reviews",
                 modifier = Modifier.padding(16.dp)
             )
 
@@ -633,7 +664,7 @@ private fun AdminMessagesScreen(modifier: Modifier = Modifier) {
                         key = { it.id }
                     ) { review ->
 
-                        Card(
+                        SpinachCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(

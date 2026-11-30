@@ -1,5 +1,6 @@
 package com.example.spinach.ui
 
+import com.example.spinach.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -7,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,12 +59,12 @@ fun SharedLotteriesScreen(campsites: List<Campsite>, userId: String, modifier: M
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { Text("Shared lotteries", style = MaterialTheme.typography.titleLarge) }
+        item { PageTitle("Shared lotteries") }
         if (message.isNotEmpty()) item { Text(message) }
-        if (lotteries.isEmpty()) item { Text("No lotteries are open to other owners right now.") }
+        if (lotteries.isEmpty()) item { EmptyState(AppIcon.Drawable(R.drawable.ic_ticket), "No lotteries are open to other owners right now.") }
         items(lotteries, key = { it.id }) { lottery ->
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SpinachCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Registration: ${formatDay(lottery.registrationStart)} to ${formatDay(lottery.registrationEnd)}")
                     Text("Booking: ${formatDay(lottery.bookingStart)} to ${formatDay(lottery.bookingEnd)}")
                     Text("${lottery.campsites().size} campsite(s) from ${lottery.owners().size} owner(s)")
