@@ -65,34 +65,41 @@ fun SearchScreen(modifier: Modifier = Modifier.Companion) {
             message = e.message ?: "Could not load campsites"
         }
     }
+    val current = selected
+    if (current != null) {
+        // Full page instead of a popup
+        CampsiteDetailsScreen(
+            campsite = current,
+            onBack = { selected = null },
+            modifier = modifier,
+        )
+    } else {
+        Column(modifier = modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = { Text("Search campsites") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedButton(
+                    onClick = { showFilters = true },
+                    modifier = Modifier.padding(start = 8.dp),
+                ) { Text(if (filters.isActive) "Filters (on)" else "Filters") }
+            }
 
-    Column(modifier = modifier.padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                label = { Text("Search campsites") },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-            OutlinedButton(
-                onClick = { showFilters = true },
-                modifier = Modifier.padding(start = 8.dp),
-            ) { Text(if (filters.isActive) "Filters (on)" else "Filters") }
+            message?.let { Text(it, modifier = Modifier.padding(top = 8.dp)) }
+
+            CampsiteList(results, onCampsiteClick = { id -> selected = results.find { it.id == id } })
         }
 
-        message?.let { Text(it, modifier = Modifier.padding(top = 8.dp)) }
-
-        CampsiteList(results, onCampsiteClick = { id -> selected = results.find { it.id == id } })
+        if (showFilters) {
+            FilterDialog(
+                filters = filters,
+                onApply = { filters = it; showFilters = false },
+                onDismiss = { showFilters = false },
+            )
+        }
     }
-
-    if (showFilters) {
-        FilterDialog(
-            filters = filters,
-            onApply = { filters = it; showFilters = false },
-            onDismiss = { showFilters = false },
-        )
-    }
-
-    selected?.let { CampsiteDetailsDialog(it) { selected = null } }
 }
