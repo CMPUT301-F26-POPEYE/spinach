@@ -15,6 +15,7 @@ import com.google.firebase.firestore.ListenerRegistration
  */
 class LotteryRepository {
 
+    /** The Firestore database. */
     private val db = FirebaseFirestore.getInstance()
 
     /**
@@ -59,7 +60,10 @@ class LotteryRepository {
         }
     }
 
-    // only the owner of every campsite can put them in a lottery
+    /**
+     * Checks that the user owns every campsite, because only the owner of every campsite can put
+     * them in a lottery. Reports null when they do, or the problem when they don't.
+     */
     private fun checkOwnsAll(campsiteIds: List<String>, userId: String, onDone: (Exception?) -> Unit) {
         var remaining = campsiteIds.size
         var failed = false

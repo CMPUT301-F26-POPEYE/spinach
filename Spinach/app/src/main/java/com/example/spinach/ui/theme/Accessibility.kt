@@ -9,8 +9,10 @@ import androidx.compose.ui.text.TextStyle
 
 // This code was produced partly by Claude Opus 5.5, 29/11/2026 over the prompt "build the accessibility menu (#95)"
 
-// US 01.15.01: the high contrast colours. Text is at least 7:1 against its background (WCAG AAA).
-// Every role is set, because Material fills in its own softer colours for the ones left out.
+/**
+ * US 01.15.01: the high contrast colours for light mode. Text is at least 7:1 against its
+ * background (WCAG AAA).
+ */
 internal val HighContrastLight: ColorScheme = highContrast(
     base = lightColorScheme(),
     background = Color.White,
@@ -22,6 +24,10 @@ internal val HighContrastLight: ColorScheme = highContrast(
     errorContainer = Color(0xFFFFE5E2),
 )
 
+/**
+ * US 01.15.01: the high contrast colours for dark mode. Text is at least 7:1 against its
+ * background (WCAG AAA).
+ */
 internal val HighContrastDark: ColorScheme = highContrast(
     base = darkColorScheme(),
     background = Color.Black,
@@ -33,6 +39,10 @@ internal val HighContrastDark: ColorScheme = highContrast(
     errorContainer = Color(0xFF4A0004),
 )
 
+/**
+ * Builds a high contrast colour scheme. Every role is set, because Material fills in its own
+ * softer colours for the ones left out.
+ */
 private fun highContrast(
     base: ColorScheme,
     background: Color,
@@ -81,8 +91,10 @@ private fun highContrast(
     surfaceContainerLowest = background,
 )
 
-// US 01.15.01: scales the theme's text styles. Changing LocalDensity instead would miss
-// dialogs, because each dialog window sets its own density.
+/**
+ * US 01.15.01: scales the theme's text styles. Changing LocalDensity instead would miss
+ * dialogs, because each dialog window sets its own density.
+ */
 internal fun Typography.scaledBy(scale: Float): Typography {
     fun TextStyle.scaled() = copy(fontSize = fontSize * scale, lineHeight = lineHeight * scale)
     return copy(

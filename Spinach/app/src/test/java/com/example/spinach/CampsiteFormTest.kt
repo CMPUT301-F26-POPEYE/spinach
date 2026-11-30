@@ -20,6 +20,7 @@ import org.junit.Test
  */
 class CampsiteFormTest {
 
+    /** Checks a form that is filled in correctly, except for the fields a test changes. */
     private fun error(
         name: String = "Lakeside",
         location: String = "Jasper, AB",
@@ -30,11 +31,13 @@ class CampsiteFormTest {
         tags: String = "lake, hiking",
     ) = campsiteFormError(name, location, description, occupancy, latitude, longitude, tags)
 
+    /** Complete form has no error. */
     @Test
     fun completeFormHasNoError() {
         assertNull(error())
     }
 
+    /** Missing required fields are rejected. */
     @Test
     fun missingRequiredFieldsAreRejected() {
         assertEquals("Name is required", error(name = " "))
@@ -46,6 +49,7 @@ class CampsiteFormTest {
         assertEquals("Add at least one tag", error(tags = " , "))
     }
 
+    /** Occupancy must be positive whole number. */
     @Test
     fun occupancyMustBePositiveWholeNumber() {
         val msg = "Maximum occupancy must be a positive whole number"
@@ -55,17 +59,20 @@ class CampsiteFormTest {
         assertEquals(msg, error(occupancy = "abc"))
     }
 
+    /** Coordinates must be in range. */
     @Test
     fun coordinatesMustBeInRange() {
         assertEquals("Latitude must be a number between -90 and 90", error(latitude = "91"))
         assertEquals("Longitude must be a number between -180 and 180", error(longitude = "x"))
     }
 
+    /** Tags are trimmed and blanks dropped. */
     @Test
     fun tagsAreTrimmedAndBlanksDropped() {
         assertEquals(listOf("lake", "hiking", "dogs"), parseTags(" lake,hiking ,, dogs "))
     }
 
+    /** Copy is independent of original. */
     @Test
     fun copyIsIndependentOfOriginal() {
         val original = Campsite(id = "c1", name = "A", tags = mutableListOf("lake"), ownerId = "o1",

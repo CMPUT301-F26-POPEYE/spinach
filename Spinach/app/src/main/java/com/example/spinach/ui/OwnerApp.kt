@@ -46,21 +46,37 @@ import com.example.spinach.ui.theme.SpinachTheme
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
 
+/** The pages of the owner side. An id and name belong to the campsite the page is about. */
 private sealed interface OwnerScreen {
+    /** The owner's campsites. */
     data object Home : OwnerScreen
+    /** The owner's lotteries. */
     data object Lotteries : OwnerScreen
+    /** The reservations of the owner's campsites. */
     data object Reservations : OwnerScreen
+    /** Create a lottery. */
     data object CreateLottery : OwnerScreen
+    /** Add a campsite to another owner's lottery. */
     data object SharedLotteries : OwnerScreen
+    /** The notifications the owner sent. */
     data object SentNotifications : OwnerScreen
+    /** The messages entrants sent to the owner. */
     data object Messages : OwnerScreen
+    /** The links to the other pages. */
     data object More : OwnerScreen
+    /** Register a new campsite. */
     data object RegisterCampsite : OwnerScreen
+    /** Edit a campsite. */
     data class EditCampsite(val id: String, val name: String) : OwnerScreen
+    /** A campsite's details and the links to its pages. */
     data class CampsiteMenu(val id: String, val name: String) : OwnerScreen
+    /** A campsite's booked dates. */
     data class BookedDates(val id: String, val name: String) : OwnerScreen
+    /** The waitlists of a campsite's lotteries. */
     data class Waitlist(val id: String, val name: String) : OwnerScreen
+    /** Send a notification to a campsite's waitlists. */
     data class Notify(val id: String, val name: String) : OwnerScreen
+    /** A campsite's rules. */
     data class Rules(val id: String, val name: String) : OwnerScreen
 }
 
@@ -79,7 +95,7 @@ private val ownerTabs = listOf<AppTab<OwnerScreen>>(
     AppTab(OwnerScreen.More, "More", AppIcon.Vector(Icons.Filled.Menu)),
 )
 
-// The page Back goes to, or null for a tab's own page
+/** The page Back goes to, or null for a tab's own page. */
 private fun parentOf(screen: OwnerScreen): OwnerScreen? = when (screen) {
     is OwnerScreen.BookedDates -> OwnerScreen.CampsiteMenu(screen.id, screen.name)
     is OwnerScreen.Waitlist -> OwnerScreen.CampsiteMenu(screen.id, screen.name)
@@ -92,7 +108,7 @@ private fun parentOf(screen: OwnerScreen): OwnerScreen? = when (screen) {
     OwnerScreen.Home, OwnerScreen.Lotteries, OwnerScreen.Reservations, OwnerScreen.More -> null
 }
 
-// The tab a page belongs to
+/** The tab a page belongs to. */
 private fun tabOf(screen: OwnerScreen): OwnerScreen = parentOf(screen)?.let { tabOf(it) } ?: screen
 
 // The owner side of the app. campsites are the owner's own campsites.
@@ -268,6 +284,7 @@ private fun OwnerHomeScreen(
     }
 }
 
+/** The More tab, with the links to the owner's messages and sent notifications. */
 @Composable
 private fun OwnerMore(
     onMessages: () -> Unit,
@@ -397,6 +414,7 @@ fun ownerDetailLines(campsite: Campsite): List<String> = buildList {
     add("QR code: " + campsite.qrCode.ifEmpty { "Not generated yet" })
 }
 
+/** Android Studio preview: owner app, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun OwnerAppPreview() {

@@ -403,6 +403,7 @@ private fun CancellationCard(
     }
 }
 
+/** One of the entrant's reservations, with buttons to message the owner and cancel it. */
 @Composable
 private fun MyReservationCard(reservation: Reservation, onCancel: () -> Unit, onMessage: () -> Unit) {
     SpinachCard(
@@ -463,6 +464,7 @@ private fun PastReservationCard(reservation: Reservation) {
     }
 }
 
+/** Android Studio preview: entrant reservations, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun EntrantReservationsPreview() {
@@ -488,6 +490,7 @@ private fun EntrantReservationsPreview() {
     }
 }
 
+/** Android Studio preview: entrant reservations cancelled, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun EntrantReservationsCancelledPreview() {

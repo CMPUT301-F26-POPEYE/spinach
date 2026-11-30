@@ -197,7 +197,7 @@ fun CampsiteDetailsScreen(
     }
 }
 
-// What a campsite is like (US 01.01.05). The same details as detailLines in SearchLogic.kt.
+/** What a campsite is like (US 01.01.05). The same details as detailLines in SearchLogic.kt. */
 @Composable
 private fun CampsiteFacts(campsite: Campsite) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

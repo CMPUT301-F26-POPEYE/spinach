@@ -198,9 +198,11 @@ fun CreateLotteryScreen(campsites: List<Campsite>, userId: String, modifier: Mod
     }
 }
 
+/** The set with this id removed if it was there, or added if it wasn't. */
 private fun toggle(set: Set<String>, id: String): Set<String> =
     if (id in set) set - id else set + id
 
+/** A one line text field as wide as the form. */
 @Composable
 private fun Field(label: String, value: String, onChange: (String) -> Unit) {
     OutlinedTextField(
@@ -212,6 +214,7 @@ private fun Field(label: String, value: String, onChange: (String) -> Unit) {
     )
 }
 
+/** Reads a date like 2026-12-01 as UTC midnight of that day, or 0 when it is not a real date. */
 private fun parseDay(text: String): Long {// returns 0 when text is not a real date
     val format = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     format.timeZone = TimeZone.getTimeZone("UTC")
@@ -239,7 +242,10 @@ private fun formatDay(time: Long): String {
     return format.format(Date(time)) // show saved date
 }
 
-// US 02.05.01, needs to be called from MainActivity
+/**
+ * US 02.05.01: runs the lottery draws that are due. Nothing uses this now, because MainActivity
+ * starts the draws itself.
+ */
 @Composable
 fun LotteryDrawEffect() {
     LaunchedEffect(Unit) { LotteryRepository().drawDueLotteries() }

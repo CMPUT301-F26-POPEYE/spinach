@@ -86,11 +86,23 @@ class Campsite (
         qrCode?.let { this.qrCode = it }
         ownerId?.let { this.ownerId = it }
     }
+    /**
+     * Adds a rating and its comment to this object. It does not save them to Firestore.
+     *
+     * @param rating The rating, from 1 to 5.
+     * @param comment The comment that goes with the rating.
+     * @throws IllegalArgumentException if the rating is not from 1 to 5.
+     */
     fun addReview(rating: Double, comment: String){
         require(rating in 1.0..5.0){"Rating must be between 1 and 5, got $rating instead"}
         ratings.add(rating)
         reviews.add(comment)
     }
+    /**
+     * Checks that the campsite can be saved.
+     *
+     * @return A message saying what to fix, or null when the campsite is valid.
+     */
     @Exclude
     fun validationError(): String? {
         if(name.isBlank()||location.isBlank()||description.isBlank()||tags.isEmpty()||(mapCoordinates.latitude == 0.0 && mapCoordinates.longitude == 0.0)){

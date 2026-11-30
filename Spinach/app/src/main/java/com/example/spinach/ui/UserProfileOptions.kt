@@ -52,7 +52,7 @@ import com.example.spinach.ui.theme.SpinachTheme
 
 // This code was produced partly by Claude Opus 5.5, 6/11/2026 over the prompt "I have to complete UserLoginScreen.kt, and UserProfileOptions.kt. Can you help with the two ui files?"
 
-// The contact form, shared by the login screen and the profile screen.
+/** The contact form, shared by the login screen and the profile screen. */
 @Composable
 internal fun ContactFields(
     name: String,
@@ -91,11 +91,13 @@ internal fun ContactFields(
     )
 }
 
-// The logged in user's options: add, change or remove a profile image, edit contact info (US 01.07.03), turn notifications on or
-// off (US 01.10.01), turn device login on or off (US 01.09.01), switch role (US 03.11.01),
-// log out, and delete the account (US 01.08.01).
-// After onLoggedOut or onProfileDeleted, the caller must discard user and go back to the
-// login screen.
+/**
+ * The logged in user's options: add, change or remove a profile image, edit contact info (US 01.07.03), turn notifications on or
+ * off (US 01.10.01), turn device login on or off (US 01.09.01), switch role (US 03.11.01),
+ * log out, and delete the account (US 01.08.01).
+ * After onLoggedOut or onProfileDeleted, the caller must discard user and go back to the
+ * login screen.
+ */
 @Composable
 fun UserProfileOptions(
     user: User,
@@ -470,6 +472,7 @@ fun UserProfileOptions(
     }
 }
 
+/** Android Studio preview: user profile options, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun UserProfileOptionsPreview() {

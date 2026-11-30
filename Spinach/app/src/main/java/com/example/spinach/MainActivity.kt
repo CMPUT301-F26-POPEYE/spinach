@@ -60,10 +60,15 @@ import com.example.spinach.ui.UserLoginScreen
 import com.example.spinach.ui.UserProfileOptions
 import com.example.spinach.ui.theme.SpinachTheme
 
-// The screens opened from the app menu. They cover the current role's screens.
+/** The screens opened from the app menu. They cover the current role's screens. */
 private enum class MenuScreen { PROFILE, ACCESSIBILITY }
 
+/**
+ * The app's only activity. It shows the login screen, or the screens for the user's current
+ * role, and applies their accessibility settings (US 01.15.01).
+ */
 class MainActivity : ComponentActivity() {
+    /** Turns animations off when the user chooses to reduce motion (US 01.15.01). */
     private val motionScale = AppMotionScale()
 
     @OptIn(ExperimentalComposeUiApi::class)
@@ -190,8 +195,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** The role's name as shown to the user, for example "Owner". */
 private fun User.Role.label(): String = name.lowercase().replaceFirstChar { it.uppercase() }
 
+/**
+ * The bar at the top of the app: its name, the role switch when the user has more than one
+ * role, and the account menu.
+ */
 @Composable
 private fun TopBar(
     roles: List<User.Role>,
@@ -226,7 +236,7 @@ private fun TopBar(
     }
 }
 
-// US 03.11.01
+/** US 03.11.01: the menu for switching between the roles the user has. */
 @Composable
 private fun RoleSwitch(roles: List<User.Role>, activeRole: User.Role, onSwitchRole: (User.Role) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
@@ -257,7 +267,7 @@ private fun RoleSwitch(roles: List<User.Role>, activeRole: User.Role, onSwitchRo
     }
 }
 
-// The menu every role can open, with the profile and the accessibility settings (US 01.15.01).
+/** The menu every role can open, with the profile and the accessibility settings (US 01.15.01). */
 @Composable
 private fun AppMenu(onOpen: (MenuScreen) -> Unit) {
     var expanded by remember { mutableStateOf(false) }

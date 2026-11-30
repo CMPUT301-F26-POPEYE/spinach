@@ -171,6 +171,10 @@ fun ConfirmReservationScreen(
 }
 
 
+/**
+ * The page for picking a campsite and dates, then the confirmation once it is reserved.
+ * No Firebase in here, so it can be previewed with sample data.
+ */
 @Composable
 fun ConfirmReservationContent(
     campsiteIds: List<String>,
@@ -324,6 +328,7 @@ fun ConfirmReservationContent(
     }
 }
 
+/** Android Studio preview: confirm reservation, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun ConfirmReservationPreview() {

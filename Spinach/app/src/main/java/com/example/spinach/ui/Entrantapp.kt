@@ -28,17 +28,31 @@ import androidx.compose.ui.unit.dp
 import com.example.spinach.Lottery
 import com.example.spinach.SearchScreen
 
+/** The pages of the entrant side. */
 private sealed interface EntrantScreen {
+    /** Search, browse and filter the campsites. This is the Explore tab. */
     data object Search : EntrantScreen
+    /** The entrant's lotteries. */
     data object Lotteries : EntrantScreen
+    /** The entrant's reservations. */
     data object Reservations : EntrantScreen
+    /** The notifications the entrant received. */
     data object Notifications : EntrantScreen
+    /**
+     * Reserve a campsite after winning.
+     *
+     * @property lottery The lottery the entrant won.
+     */
     data class Reserve(val lottery: Lottery) : EntrantScreen
+    /** The links to the other pages. */
     data object More : EntrantScreen
+    /** Scan a campsite's QR code. */
     data object ScanQr : EntrantScreen
+    /** The app's policy and guidelines. */
     data object Policy : EntrantScreen
 }
 
+/** The tabs at the bottom of the entrant side. */
 private val entrantTabs = listOf<AppTab<EntrantScreen>>(
     AppTab(EntrantScreen.Search, "Explore", AppIcon.Vector(Icons.Filled.Search)),
     AppTab(EntrantScreen.Lotteries, "Lotteries", AppIcon.Drawable(R.drawable.ic_ticket)),
@@ -47,7 +61,7 @@ private val entrantTabs = listOf<AppTab<EntrantScreen>>(
     AppTab(EntrantScreen.More, "More", AppIcon.Vector(Icons.Filled.Menu)),
 )
 
-// The page Back goes to, or null for a tab's own page
+/** The page Back goes to, or null for a tab's own page. */
 private fun parentOf(screen: EntrantScreen): EntrantScreen? = when (screen) {
     is EntrantScreen.Reserve -> EntrantScreen.Lotteries
     EntrantScreen.ScanQr -> EntrantScreen.Search
@@ -55,7 +69,7 @@ private fun parentOf(screen: EntrantScreen): EntrantScreen? = when (screen) {
     else -> null
 }
 
-// The entrant side of the app. entrantId must be the same id the rest of the app uses for this person.
+/** The entrant side of the app. entrantId must be the same id the rest of the app uses for this person. */
 @Composable
 fun EntrantApp(entrantId: String, modifier: Modifier = Modifier) {
     var screen by remember { mutableStateOf<EntrantScreen>(EntrantScreen.Search) }
@@ -111,7 +125,7 @@ fun EntrantApp(entrantId: String, modifier: Modifier = Modifier) {
     }
 }
 
-// The profile and accessibility settings are in the account menu in MainActivity
+/** The More tab. The profile and accessibility settings are in the account menu in MainActivity. */
 @Composable
 private fun EntrantMore(onOpen: (EntrantScreen) -> Unit, modifier: Modifier = Modifier) {
     Column(
@@ -137,7 +151,7 @@ private fun EntrantMore(onOpen: (EntrantScreen) -> Unit, modifier: Modifier = Mo
     }
 }
 
-// US 01.11.01
+/** US 01.11.01: the app's policy and guidelines. */
 @Composable
 private fun PolicyScreen(modifier: Modifier = Modifier) {
     Column(

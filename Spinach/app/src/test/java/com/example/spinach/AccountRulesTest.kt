@@ -6,13 +6,16 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Tests the rules for accounts, roles and trusted devices. */
 class AccountRulesTest {
 
+    /** Valid credentials are accepted. */
     @Test
     fun validCredentialsAreAccepted() {
         assertNull(AccountRules.credentialsError("alex_camper", "secret1", "secret1"))
     }
 
+    /** Bad usernames are rejected. */
     @Test
     fun badUsernamesAreRejected() {
         for (username in listOf("", "ab", "has space", "a@b", "a".repeat(21))) {
@@ -23,6 +26,7 @@ class AccountRulesTest {
         }
     }
 
+    /** Short password is rejected. */
     @Test
     fun shortPasswordIsRejected() {
         assertEquals(
@@ -31,6 +35,7 @@ class AccountRulesTest {
         )
     }
 
+    /** Mismatched passwords are rejected. */
     @Test
     fun mismatchedPasswordsAreRejected() {
         assertEquals(
@@ -39,16 +44,19 @@ class AccountRulesTest {
         )
     }
 
+    /** Usernames ignore case and spaces when logging in. */
     @Test
     fun usernamesIgnoreCaseAndSpacesWhenLoggingIn() {
         assertEquals(AccountRules.authEmail("alex"), AccountRules.authEmail("  ALEX "))
     }
 
+    /** Username round trips through auth email. */
     @Test
     fun usernameRoundTripsThroughAuthEmail() {
         assertEquals("alex", AccountRules.usernameFromAuthEmail(AccountRules.authEmail("Alex")))
     }
 
+    /** contactError: requires name and valid email. */
     @Test
     fun contactError_requiresNameAndValidEmail() {
         assertEquals("Enter your name", AccountRules.contactError(" ", "a@b.co"))
@@ -57,6 +65,7 @@ class AccountRulesTest {
         assertNull(AccountRules.contactError("Alex", "a@b.co"))
     }
 
+    /** Booker is only an entrant. */
     @Test
     fun bookerIsOnlyAnEntrant() {
         val user = User.newAccount("id", "alex", User.Role.ENTRANT)
@@ -65,6 +74,7 @@ class AccountRulesTest {
         assertEquals(User.Role.ENTRANT, user.activeRole)
     }
 
+    /** Host is an owner and an entrant. */
     @Test
     fun hostIsAnOwnerAndAnEntrant() {
         val user = User.newAccount("id", "alex", User.Role.OWNER)
@@ -74,12 +84,14 @@ class AccountRulesTest {
         assertEquals(User.Role.OWNER, user.activeRole)
     }
 
+    /** New accounts start with notifications off. */
     @Test
     fun newAccountsStartWithNotificationsOff() {
         assertFalse(User.newAccount("id", "alex", User.Role.ENTRANT).notificationsEnabled)
         assertFalse(User.newAccount("id", "alex", User.Role.OWNER).notificationsEnabled)
     }
 
+    /** Trusting a device twice adds it once. */
     @Test
     fun trustingADeviceTwiceAddsItOnce() {
         val user = User()
@@ -91,6 +103,7 @@ class AccountRulesTest {
         assertTrue(user.trustsDevice("device"))
     }
 
+    /** Untrusted and blank devices are not trusted. */
     @Test
     fun untrustedAndBlankDevicesAreNotTrusted() {
         val user = User()
@@ -102,6 +115,7 @@ class AccountRulesTest {
         assertFalse(user.trustsDevice(""))
     }
 
+    /** Missing password is rejected. */
     @Test
     fun missingPasswordIsRejected() {
         assertEquals(
@@ -110,6 +124,7 @@ class AccountRulesTest {
         )
     }
 
+    /** Malformed emails are rejected. */
     @Test
     fun malformedEmailsAreRejected() {
         val malformed = listOf(
@@ -122,6 +137,7 @@ class AccountRulesTest {
         }
     }
 
+    /** Well formed emails are accepted. */
     @Test
     fun wellFormedEmailsAreAccepted() {
         for (email in listOf("alex@example.com", "a.b+c_d@sub.example.ca", " alex@example.com ")) {
@@ -129,6 +145,7 @@ class AccountRulesTest {
         }
     }
 
+    /** listedAdmin: gets admin and owner roles. */
     @Test
     fun listedAdmin_getsAdminAndOwnerRoles() {
         val user = User.newAccount("id", "alex", User.Role.ENTRANT)
@@ -141,6 +158,7 @@ class AccountRulesTest {
         assertEquals(User.Role.ENTRANT, user.activeRole)
     }
 
+    /** listedAdmin: needs no save when already an admin. */
     @Test
     fun listedAdmin_needsNoSaveWhenAlreadyAnAdmin() {
         val user = User.newAccount("id", "alex", User.Role.ENTRANT)
@@ -150,6 +168,7 @@ class AccountRulesTest {
         assertEquals(listOf(User.Role.ENTRANT, User.Role.OWNER, User.Role.ADMIN), user.roles)
     }
 
+    /** unlistedAccount: loses admin but keeps other roles. */
     @Test
     fun unlistedAccount_losesAdminButKeepsOtherRoles() {
         val user = User.newAccount("id", "alex", User.Role.ADMIN)
@@ -161,6 +180,7 @@ class AccountRulesTest {
         assertEquals(User.Role.ENTRANT, user.activeRole)
     }
 
+    /** unlistedAccount: needs no save when not an admin. */
     @Test
     fun unlistedAccount_needsNoSaveWhenNotAnAdmin() {
         val user = User.newAccount("id", "alex", User.Role.OWNER)
@@ -169,6 +189,7 @@ class AccountRulesTest {
         assertEquals(User.Role.OWNER, user.activeRole)
     }
 
+    /** Admin can also be an owner and an entrant. */
     @Test
     fun adminCanAlsoBeAnOwnerAndAnEntrant() {
         val user = User.newAccount("id", "alex", User.Role.ADMIN)
@@ -179,6 +200,7 @@ class AccountRulesTest {
         assertEquals(User.Role.ADMIN, user.activeRole)
     }
 
+    /** Roles the user holds can be switched to. */
     @Test
     fun rolesTheUserHoldsCanBeSwitchedTo() {
         val user = User.newAccount("id", "alex", User.Role.ADMIN)
@@ -189,6 +211,7 @@ class AccountRulesTest {
         }
     }
 
+    /** Roles the user does not hold cannot be switched to. */
     @Test
     fun rolesTheUserDoesNotHoldCannotBeSwitchedTo() {
         val user = User.newAccount("id", "alex", User.Role.ENTRANT)
@@ -198,6 +221,7 @@ class AccountRulesTest {
         assertEquals(User.Role.ENTRANT, user.activeRole)
     }
 
+    /** updateProfile: changes the details. */
     @Test
     fun updateProfile_changesTheDetails() {
         val user = User(name = "Alex", email = "old@example.com", phoneNumber = "111")
@@ -209,6 +233,7 @@ class AccountRulesTest {
         assertNull(user.phoneNumber)
     }
 
+    /** updateProfile: changes nothing when invalid. */
     @Test
     fun updateProfile_changesNothingWhenInvalid() {
         val user = User(name = "Alex", email = "old@example.com")
@@ -221,6 +246,7 @@ class AccountRulesTest {
         assertNull(user.phoneNumber)
     }
 
+    /** Only the registered device is trusted. */
     @Test
     fun onlyTheRegisteredDeviceIsTrusted() {
         val user = User()
@@ -230,6 +256,7 @@ class AccountRulesTest {
         assertFalse(user.trustsDevice("device-b"))
     }
 
+    /** savedSession: resumes only on a registered device. */
     @Test
     fun savedSession_resumesOnlyOnARegisteredDevice() {
         val user = User()
@@ -240,6 +267,7 @@ class AccountRulesTest {
         assertFalse(AccountRules.canResumeSession(user, "", loggedInWithPassword = false))
     }
 
+    /** savedSession: resumes on any device after the password was entered. */
     @Test
     fun savedSession_resumesOnAnyDeviceAfterThePasswordWasEntered() {
         assertTrue(AccountRules.canResumeSession(User(), "device-b", loggedInWithPassword = true))

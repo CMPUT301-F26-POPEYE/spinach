@@ -15,13 +15,15 @@ import org.junit.runner.RunWith
 
 //this code was partly produced by claude with the promt, "how would i go about adding these" nov 23 2026
 
-// US 02.02.01: the owner sees their campsite's QR code
+/** US 02.02.01: the owner sees their campsite's QR code. */
 @RunWith(AndroidJUnit4::class)
 class CampsiteQrCodeUiTest {
 
+    /** Shows the screens and taps on them. */
     @get:Rule
     val compose = createComposeRule()
 
+    /** A campsite with this id and QR code. */
     private fun campsite(id: String, qrCode: String) = Campsite(
         id = id,
         name = "Lakeside",
@@ -34,6 +36,7 @@ class CampsiteQrCodeUiTest {
         ownerId = "owner1",
     )
 
+    /** QR code shows on campsite page. */
     @Test
     fun qrCodeShowsOnCampsitePage() {
         val site = campsite("site1", QRCodeService.payloadFor("site1"))
@@ -46,7 +49,10 @@ class CampsiteQrCodeUiTest {
             .assertIsDisplayed()
     }
 
-    // Campsites saved before the QR change have qrCode = "" and should still get one
+    /**
+     * Old campsite without QR still shows one.
+     * Campsites saved before the QR change have qrCode = "" and should still get one.
+     */
     @Test
     fun oldCampsiteWithoutQrStillShowsOne() {
         val site = campsite("old1", qrCode = "")

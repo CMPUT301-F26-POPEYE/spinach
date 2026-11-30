@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.spinach.AccessibilitySettings
 
+/** The colours for dark mode. */
 private val DarkColorScheme = darkColorScheme(
     primary = MintBright,
     onPrimary = ForestDark,
@@ -43,6 +44,7 @@ private val DarkColorScheme = darkColorScheme(
     surfaceContainerHighest = NightHigh,
 )
 
+/** The colours for light mode. */
 private val LightColorScheme = lightColorScheme(
     primary = Forest,
     onPrimary = Color.White,
@@ -72,6 +74,7 @@ private val LightColorScheme = lightColorScheme(
     surfaceContainerHighest = CreamDeep,
 )
 
+/** The rounded corners of cards, buttons and fields. */
 private val SpinachShapes = Shapes(
     extraSmall = RoundedCornerShape(12.dp),
     small = RoundedCornerShape(12.dp),
@@ -80,8 +83,15 @@ private val SpinachShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp),
 )
 
-// accessibility is the logged in user's settings (US 01.15.01). Screens pick them up by using
-// MaterialTheme colours and text styles, so don't hardcode colours or text sizes in a screen.
+/**
+ * The app's colours, text styles and shapes. Screens pick up the user's accessibility settings
+ * by using MaterialTheme colours and text styles, so don't hardcode colours or text sizes in
+ * a screen.
+ *
+ * @param darkTheme Whether to use the dark colours.
+ * @param accessibility The logged in user's settings (US 01.15.01).
+ * @param content What to show in this theme.
+ */
 @Composable
 fun SpinachTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

@@ -55,18 +55,30 @@ import kotlin.random.Random
 // The shared parts of the app's look. They only use MaterialTheme colours and text styles, so
 // the accessibility settings work in them (US 01.15.01).
 
-// An icon from Material, or one of the app's own in res/drawable
+/** An icon from Material, or one of the app's own in res/drawable. */
 sealed interface AppIcon {
+    /**
+     * A Material icon.
+     *
+     * @property image The icon to draw.
+     */
     data class Vector(val image: ImageVector) : AppIcon
+    /**
+     * One of the app's own icons.
+     *
+     * @property id The icon's id in res/drawable.
+     */
     data class Drawable(@param:DrawableRes val id: Int) : AppIcon
 }
 
+/** What an Icon needs to draw this icon. */
 @Composable
 fun AppIcon.painter(): Painter = when (this) {
     is AppIcon.Vector -> rememberVectorPainter(image)
     is AppIcon.Drawable -> painterResource(id)
 }
 
+/** A card in the app's style. */
 @Composable
 fun SpinachCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(
@@ -77,6 +89,7 @@ fun SpinachCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.
     )
 }
 
+/** A card in the app's style that can be tapped. */
 @Composable
 fun SpinachCard(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(
@@ -88,13 +101,14 @@ fun SpinachCard(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Co
     )
 }
 
+/** The colours both kinds of [SpinachCard] use. */
 @Composable
 private fun spinachCardColors() = CardDefaults.cardColors(
     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     contentColor = MaterialTheme.colorScheme.onSurface,
 )
 
-// The title at the top of a screen
+/** The title at the top of a screen. */
 @Composable
 fun PageTitle(title: String, modifier: Modifier = Modifier, subtitle: String? = null) {
     Column(modifier = modifier) {
@@ -113,6 +127,7 @@ fun PageTitle(title: String, modifier: Modifier = Modifier, subtitle: String? = 
     }
 }
 
+/** A back arrow with a label. */
 @Composable
 fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier, label: String = "Back") {
     TextButton(onClick = onClick, modifier = modifier.padding(start = 4.dp)) {
@@ -125,7 +140,7 @@ fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier, label: String
     }
 }
 
-// An icon on a coloured circle
+/** An icon on a coloured circle. */
 @Composable
 fun IconBadge(icon: AppIcon, modifier: Modifier = Modifier) {
     Surface(
@@ -140,7 +155,7 @@ fun IconBadge(icon: AppIcon, modifier: Modifier = Modifier) {
     }
 }
 
-// A row that opens another page
+/** A row that opens another page. */
 @Composable
 fun MenuTile(
     icon: AppIcon,
@@ -175,7 +190,7 @@ fun MenuTile(
     }
 }
 
-// Shown in place of a list with nothing in it
+/** Shown in place of a list with nothing in it. */
 @Composable
 fun EmptyState(icon: AppIcon, text: String, modifier: Modifier = Modifier) {
     Column(
@@ -195,9 +210,10 @@ fun EmptyState(icon: AppIcon, text: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** The colours a [Pill] can have. */
 enum class PillTone { GREEN, AMBER, RED, NEUTRAL }
 
-// A small label, such as a rating or a status. The text always says what the colour means.
+/** A small label, such as a rating or a status. The text always says what the colour means. */
 @Composable
 fun Pill(text: String, modifier: Modifier = Modifier, tone: PillTone = PillTone.NEUTRAL) {
     val colors = MaterialTheme.colorScheme
@@ -216,7 +232,7 @@ fun Pill(text: String, modifier: Modifier = Modifier, tone: PillTone = PillTone.
     }
 }
 
-// A line of text with an icon in front of it
+/** A line of text with an icon in front of it. */
 @Composable
 fun IconLine(icon: AppIcon, text: String, modifier: Modifier = Modifier) {
     Row(
@@ -234,9 +250,16 @@ fun IconLine(icon: AppIcon, text: String, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * One of the tabs in [AppTabs].
+ *
+ * @property screen The page the tab opens.
+ * @property label The name under the icon.
+ * @property icon The tab's icon.
+ */
 data class AppTab<T>(val screen: T, val label: String, val icon: AppIcon)
 
-// The tabs at the bottom of each role. They hide while the keyboard is open, to leave room to type.
+/** The tabs at the bottom of each role. They hide while the keyboard is open, to leave room to type. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <T> AppTabs(tabs: List<AppTab<T>>, selected: T?, onSelect: (T) -> Unit) {
@@ -313,6 +336,7 @@ fun CampScene(seed: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** Draws a hill. [top] and [peak] are parts of the picture's height and width, from 0 to 1. */
 private fun DrawScope.hill(color: Color, top: Float, peak: Float) {
     drawPath(
         Path().apply {
@@ -325,6 +349,7 @@ private fun DrawScope.hill(color: Color, top: Float, peak: Float) {
     )
 }
 
+/** Draws a tree. [x] and [height] are parts of the picture's width and height, from 0 to 1. */
 private fun DrawScope.tree(color: Color, x: Float, height: Float) {
     val base = size.height * 0.8f
     val treeHeight = size.height * height
@@ -343,6 +368,7 @@ private fun DrawScope.tree(color: Color, x: Float, height: Float) {
     }
 }
 
+/** Draws a tent with its opening. [x] is a part of the picture's width, from 0 to 1. */
 private fun DrawScope.tent(color: Color, opening: Color, x: Float) {
     val base = size.height * 0.88f
     val height = size.height * 0.34f

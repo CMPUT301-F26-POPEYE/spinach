@@ -7,11 +7,14 @@ import org.junit.Test
 
 // This code was produced partly by Claude Opus 5.5, 29/11/2026 over the prompt "can you help with US 1.07.02?"
 
-// US 01.07.02: confirmation of a cancellation, on screen and as a downloadable CSV.
+/** US 01.07.02: confirmation of a cancellation, on screen and as a downloadable CSV. */
 class CancellationConfirmationTest {
+    /** One day in milliseconds. */
     private val day = ReservationQueries.DAY_MILLIS
+    /** The first reserved day. */
     private val start = 1_798_761_600_000L // 2027-01-01 UTC midnight
 
+    /** A reservation to cancel. */
     private fun reservation(name: String = "Lakeside Site 4") = Reservation(
         id = "r1",
         campsiteId = "c1",
@@ -25,6 +28,7 @@ class CancellationConfirmationTest {
         createdAt = 42L,
     )
 
+    /** message: names the campsite and dates. */
     @Test
     fun message_namesTheCampsiteAndDates() {
         val r = reservation()
@@ -36,6 +40,7 @@ class CancellationConfirmationTest {
         )
     }
 
+    /** message: handles a missing campsite name. */
     @Test
     fun message_handlesAMissingCampsiteName() {
         assertTrue(
@@ -44,6 +49,7 @@ class CancellationConfirmationTest {
         )
     }
 
+    /** cancelledCopy: is cancelled and keeps everything else. */
     @Test
     fun cancelledCopy_isCancelledAndKeepsEverythingElse() {
         val original = reservation()
@@ -62,6 +68,7 @@ class CancellationConfirmationTest {
         assertEquals(original.createdAt, copy.createdAt)
     }
 
+    /** cancelledCopy: leaves the original unchanged. */
     @Test
     fun cancelledCopy_leavesTheOriginalUnchanged() {
         val original = reservation()
@@ -74,6 +81,7 @@ class CancellationConfirmationTest {
         assertNotSame(original.dates, copy.dates)
     }
 
+    /** csv: shows the reservation as cancelled. */
     @Test
     fun csv_showsTheReservationAsCancelled() {
         val copy = CancellationConfirmation.cancelledCopy(reservation())

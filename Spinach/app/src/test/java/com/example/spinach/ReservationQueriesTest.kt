@@ -8,10 +8,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Tests how reservations are sorted into lists and how their dates are shown. */
 class ReservationQueriesTest {
 
+    /** One day in milliseconds. */
     private val dayMillis = ReservationQueries.DAY_MILLIS
 
+    /** UTC midnight of a date, in epoch millis. */
     private fun utcDay(year: Int, month: Int, day: Int): Long {
         val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
         calendar.clear()
@@ -19,8 +22,10 @@ class ReservationQueriesTest {
         return calendar.timeInMillis
     }
 
+    /** A fixed day used as today, so the tests do not depend on the real date. */
     private val today = utcDay(2026, 11, 3)
 
+    /** A reservation for days counted from today, so 0 is today and -1 is yesterday. */
     private fun reservation(
         vararg offsets: Int,
         campsiteId: String = "camp1",
@@ -31,21 +36,25 @@ class ReservationQueriesTest {
         dates = offsets.map { today + it * dayMillis }.toMutableList(),
     )
 
+    /** isPast: false when last date is today. */
     @Test
     fun isPast_falseWhenLastDateIsToday() {
         assertFalse(ReservationQueries.isPast(reservation(-2, -1, 0), today))
     }
 
+    /** isPast: true when last date was yesterday. */
     @Test
     fun isPast_trueWhenLastDateWasYesterday() {
         assertTrue(ReservationQueries.isPast(reservation(-3, -2, -1), today))
     }
 
+    /** isPast: false when no dates. */
     @Test
     fun isPast_falseWhenNoDates() {
         assertFalse(ReservationQueries.isPast(reservation(), today))
     }
 
+    /** active: sorts soonest first. */
     @Test
     fun active_sortsSoonestFirst() {
         val later = reservation(10)
@@ -53,6 +62,7 @@ class ReservationQueriesTest {
         assertEquals(listOf(sooner, later), ReservationQueries.active(listOf(later, sooner), today))
     }
 
+    /** active: excludes past cancelled and rejected. */
     @Test
     fun active_excludesPastCancelledAndRejected() {
         val upcoming = reservation(5)
@@ -63,6 +73,7 @@ class ReservationQueriesTest {
         assertEquals(listOf(upcoming), result)
     }
 
+    /** past: sorts most recent first. */
     @Test
     fun past_sortsMostRecentFirst() {
         val older = reservation(-20, -19)
@@ -70,6 +81,7 @@ class ReservationQueriesTest {
         assertEquals(listOf(recent, older), ReservationQueries.past(listOf(older, recent), today))
     }
 
+    /** past: excludes upcoming and cancelled. */
     @Test
     fun past_excludesUpcomingAndCancelled() {
         val upcoming = reservation(5)
@@ -79,6 +91,7 @@ class ReservationQueriesTest {
         assertEquals(listOf(ended), result)
     }
 
+    /** bookedDates: only this campsite active and upcoming. */
     @Test
     fun bookedDates_onlyThisCampsiteActiveAndUpcoming() {
         val mine = reservation(2, 3, campsiteId = "camp1")
@@ -91,6 +104,7 @@ class ReservationQueriesTest {
         assertEquals(listOf(today + 2 * dayMillis, today + 3 * dayMillis), result)
     }
 
+    /** bookedDates: drops past dates of a running reservation. */
     @Test
     fun bookedDates_dropsPastDatesOfARunningReservation() {
         val running = reservation(-1, 0, 1)
@@ -98,6 +112,7 @@ class ReservationQueriesTest {
         assertEquals(listOf(today, today + dayMillis), result)
     }
 
+    /** bookedDates: removes duplicates and sorts. */
     @Test
     fun bookedDates_removesDuplicatesAndSorts() {
         val first = reservation(5, 3)
@@ -109,6 +124,7 @@ class ReservationQueriesTest {
         )
     }
 
+    /** formatDay: reads the stored date in UTC. */
     @Test
     fun formatDay_readsTheStoredDateInUtc() {
         assertEquals(
@@ -117,6 +133,7 @@ class ReservationQueriesTest {
         )
     }
 
+    /** describeDates: consecutive days become a range. */
     @Test
     fun describeDates_consecutiveDaysBecomeARange() {
         val dates = listOf(utcDay(2026, 11, 8), utcDay(2026, 11, 6), utcDay(2026, 11, 7))
@@ -126,6 +143,7 @@ class ReservationQueriesTest {
         )
     }
 
+    /** describeDates: gaps become a list. */
     @Test
     fun describeDates_gapsBecomeAList() {
         val dates = listOf(utcDay(2026, 11, 6), utcDay(2026, 11, 9))
@@ -135,6 +153,7 @@ class ReservationQueriesTest {
         )
     }
 
+    /** describeDates: empty. */
     @Test
     fun describeDates_empty() {
         assertEquals("No dates", ReservationQueries.describeDates(emptyList(), Locale.ENGLISH))

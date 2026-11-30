@@ -122,6 +122,7 @@ fun EntrantNotificationsContent(
     }
 }
 
+/** One notification, with who sent it and whether it is new. */
 @Composable
 private fun NotificationCard(notification: Notification, senderName: String, isNew: Boolean) {
     SpinachCard(
@@ -146,6 +147,7 @@ private fun NotificationCard(notification: Notification, senderName: String, isN
     }
 }
 
+/** Android Studio preview: entrant notifications, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun EntrantNotificationsPreview() {

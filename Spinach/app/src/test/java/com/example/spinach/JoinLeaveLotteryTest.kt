@@ -22,11 +22,12 @@ import org.junit.Test
 
 class JoinLeaveLotteryTest {
 
+    /** One day in milliseconds. */
     private val day = ReservationQueries.DAY_MILLIS
-    // fixed time inside the registration period so the tests do not depend on the real date
+    /** Fixed time inside the registration period so the tests do not depend on the real date. */
     private val now = 5 * day
 
-    // a lottery that is open for registration from day 1 to day 10
+    /** A lottery that is open for registration from day 1 to day 10. */
     private fun lottery(
         waitlist: List<String> = emptyList(),
         capacity: Int? = null,
@@ -43,17 +44,22 @@ class JoinLeaveLotteryTest {
 
     // ---------------------------------------------- US 01.02.01 join the waitlist
 
-    // null means "allowed"
+    /**
+     * Can join an open lottery.
+     * Null means "allowed"
+     */
     @Test
     fun canJoinAnOpenLottery() {
         assertNull(joinProblem(lottery(), "e1", now))
     }
 
+    /** Cannot join a lottery that no longer exists. */
     @Test
     fun cannotJoinALotteryThatNoLongerExists() {
         assertEquals("This lottery no longer exists", joinProblem(null, "e1", now))
     }
 
+    /** Cannot join after registration closes. */
     @Test
     fun cannotJoinAfterRegistrationCloses() {
         assertEquals(
@@ -62,6 +68,7 @@ class JoinLeaveLotteryTest {
         )
     }
 
+    /** Cannot join twice. */
     @Test
     fun cannotJoinTwice() {
         assertEquals(
@@ -70,6 +77,7 @@ class JoinLeaveLotteryTest {
         )
     }
 
+    /** Cannot join a full waitlist. */
     @Test
     fun cannotJoinAFullWaitlist() {
         val full = lottery(waitlist = listOf("a", "b"), capacity = 2)
@@ -78,6 +86,7 @@ class JoinLeaveLotteryTest {
 
     // ------------------------------------------------ US 01.01.06 join / leave button
 
+    /** Join button text follows the state. */
     @Test
     fun joinButtonTextFollowsTheState() {
         assertEquals("Checking lottery…", joinButtonLabel(false, false, null))
@@ -87,6 +96,7 @@ class JoinLeaveLotteryTest {
         assertEquals("Waiting list full", joinButtonLabel(true, false, lottery(listOf("a"), capacity = 1)))
     }
 
+    /** Can only tap join when not joined and there is room. */
     @Test
     fun canOnlyTapJoinWhenNotJoinedAndThereIsRoom() {
         assertTrue(canJoin(false, lottery()))
@@ -97,21 +107,25 @@ class JoinLeaveLotteryTest {
 
     // ---------------------------------------------- leave the waitlist
 
+    /** Can leave when on the waitlist. */
     @Test
     fun canLeaveWhenOnTheWaitlist() {
         assertNull(leaveProblem(lottery(waitlist = listOf("e1")), "e1"))
     }
 
+    /** Cannot leave when not on the waitlist. */
     @Test
     fun cannotLeaveWhenNotOnTheWaitlist() {
         assertEquals("You are not on this waiting list", leaveProblem(lottery(), "e1"))
     }
 
+    /** Cannot leave after the draw. */
     @Test
     fun cannotLeaveAfterTheDraw() {
         assertEquals("The draw already happened", leaveProblem(lottery(drawn = true), "e1"))
     }
 
+    /** Cannot leave a lottery that no longer exists. */
     @Test
     fun cannotLeaveALotteryThatNoLongerExists() {
         assertEquals("This lottery no longer exists", leaveProblem(null, "e1"))

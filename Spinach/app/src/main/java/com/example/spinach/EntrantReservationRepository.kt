@@ -20,6 +20,7 @@ import com.google.firebase.firestore.ListenerRegistration
 class EntrantReservationRepository(
     db: FirebaseFirestore = FirebaseFirestore.getInstance(),
 ) {
+    /** The Firestore collection of reservations. */
     private val reservations = db.collection("reservations")
 
     /**

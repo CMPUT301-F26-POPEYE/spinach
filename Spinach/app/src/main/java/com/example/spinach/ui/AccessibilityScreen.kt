@@ -41,7 +41,7 @@ import com.example.spinach.ui.theme.SpinachTheme
 
 // This code was produced partly by Claude Opus 5.5, 29/11/2026 over the prompt "build the accessibility menu (#95)"
 
-// The smallest a tappable control may be (US 01.15.01)
+/** The smallest a tappable control may be (US 01.15.01). */
 private val MinTouchTarget = 48.dp
 
 /**
@@ -87,7 +87,7 @@ fun AccessibilityScreen(
     AccessibilityContent(settings = settings, status = status, onChange = { change(it) }, modifier = modifier)
 }
 
-// No Firebase in here, so it can be previewed and tested.
+/** The accessibility settings page. No Firebase in here, so it can be previewed and tested. */
 @Composable
 fun AccessibilityContent(
     settings: AccessibilitySettings,
@@ -152,7 +152,7 @@ fun AccessibilityContent(
     }
 }
 
-// The whole row is one control, so it is easy to tap and TalkBack reads it once.
+/** One text size choice. The whole row is one control, so it is easy to tap and TalkBack reads it once. */
 @Composable
 private fun TextSizeOption(size: TextSize, selected: Boolean, onClick: () -> Unit) {
     Row(
@@ -168,6 +168,7 @@ private fun TextSizeOption(size: TextSize, selected: Boolean, onClick: () -> Uni
     }
 }
 
+/** A setting that can be turned on or off. The whole row is one control, like the text sizes. */
 @Composable
 private fun SettingSwitch(
     label: String,
@@ -192,6 +193,7 @@ private fun SettingSwitch(
     }
 }
 
+/** Android Studio preview: accessibility, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun AccessibilityPreview() {
@@ -200,6 +202,7 @@ private fun AccessibilityPreview() {
     }
 }
 
+/** Android Studio preview: accessibility large high contrast, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun AccessibilityLargeHighContrastPreview() {

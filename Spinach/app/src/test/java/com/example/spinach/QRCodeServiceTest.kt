@@ -11,22 +11,31 @@ import org.junit.Test
 
 //this code was partly produced by claude with the promt, "how would i go about adding these" nov 23 2026
 
-// US 02.02.01 acceptance criteria
+/** Tests the US 02.02.01 acceptance criteria. */
 class QRCodeServiceTest {
 
-    // Criterion 1: the QR code encodes the campsite's identifier
+    /**
+     * Payload contains campsite id.
+     * Criterion 1: the QR code encodes the campsite's identifier.
+     */
     @Test
     fun payloadContainsCampsiteId() {
         assertEquals("spinach://campsite/abc123", QRCodeService.payloadFor("abc123"))
     }
 
-    // Criterion 2: no two campsites share a QR code
+    /**
+     * Different campsites get different codes.
+     * Criterion 2: no two campsites share a QR code.
+     */
     @Test
     fun differentCampsitesGetDifferentCodes() {
         assertNotEquals(QRCodeService.payloadFor("abc"), QRCodeService.payloadFor("abd"))
     }
 
-    // Criterion 3: scanning the code resolves to the same campsite
+    /**
+     * Scanning gives back the same campsite.
+     * Criterion 3: scanning the code resolves to the same campsite.
+     */
     @Test
     fun scanningGivesBackTheSameCampsite() {
         val matrix = QRCodeService.encode(QRCodeService.payloadFor("abc123"))
@@ -39,6 +48,7 @@ class QRCodeServiceTest {
         assertEquals("abc123", QRCodeService.campsiteIdFrom(scanned))
     }
 
+    /** Codes from other apps are rejected. */
     @Test
     fun codesFromOtherAppsAreRejected() {
         assertNull(QRCodeService.campsiteIdFrom("https://example.com"))

@@ -22,7 +22,7 @@ import com.example.spinach.ReservationQueries
 import com.example.spinach.ReservationRepository
 import com.example.spinach.ui.theme.SpinachTheme
 
-// US 02.06.01: upcoming booked dates for one campsite, from ACTIVE reservations.
+/** US 02.06.01: upcoming booked dates for one campsite, from ACTIVE reservations. */
 @Composable
 fun BookedDatesScreen(
     campsiteId: String,
@@ -54,6 +54,7 @@ fun BookedDatesScreen(
     )
 }
 
+/** The list of booked dates. No Firebase in here, so it can be previewed with sample data. */
 @Composable
 fun BookedDatesContent(
     campsiteName: String,
@@ -96,6 +97,7 @@ fun BookedDatesContent(
     }
 }
 
+/** Android Studio preview: booked dates, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun BookedDatesPreview() {

@@ -142,7 +142,10 @@ fun ReviewsSection(
     )
 }
 
-// No Firebase in here, so it can be previewed and tested.
+/**
+ * A campsite's reviews and the form to write one. No Firebase in here, so it can be previewed
+ * and tested.
+ */
 @Composable
 fun ReviewsContent(
     campsite: Campsite,
@@ -194,6 +197,7 @@ fun ReviewsContent(
     }
 }
 
+/** A heading inside the reviews. */
 @Composable
 private fun SectionTitle(text: String) {
     Text(
@@ -205,6 +209,7 @@ private fun SectionTitle(text: String) {
     )
 }
 
+/** Five stars the entrant taps to choose a rating. */
 @Composable
 private fun StarPicker(rating: Int, enabled: Boolean, onChange: (Int) -> Unit) {
     // wraps so all five stars fit at the largest text size
@@ -228,6 +233,7 @@ private fun StarPicker(rating: Int, enabled: Boolean, onChange: (Int) -> Unit) {
     }
 }
 
+/** One review. The entrant's own review is marked. */
 @Composable
 private fun ReviewCard(review: Review, isMine: Boolean) {
     SpinachCard(modifier = Modifier.fillMaxWidth()) {
@@ -246,6 +252,7 @@ private fun ReviewCard(review: Review, isMine: Boolean) {
     }
 }
 
+/** Android Studio preview: reviews, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun ReviewsPreview() {

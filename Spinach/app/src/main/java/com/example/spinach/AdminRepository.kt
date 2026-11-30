@@ -7,19 +7,25 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.QuerySnapshot
 
-// Everything the admin screens read and change.
-// Being an admin means a document exists at admins/{userId}. Create it by hand in the Firebase console.
-// The app only hides the admin screens from other people. Real protection needs Firestore security rules.
+/**
+ * Everything the admin screens read and change.
+ * Being an admin means a document exists at admins/{userId}. Create it by hand in the Firebase console.
+ * The app only hides the admin screens from other people. Real protection needs Firestore security rules.
+ */
 class AdminRepository(
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
 ) {
+    /** Checks whether the user is listed as an admin. Reports false if the check fails. */
     fun isAdmin(userId: String, onDone: (Boolean) -> Unit) {
         db.collection("admins").document(userId).get()
             .addOnSuccessListener { onDone(it.exists()) }
             .addOnFailureListener { onDone(false) }
     }
 
-    // US 03.04.01 and US 03.03.01 read the campsites, US 03.06.01 reads their images
+    /**
+     * Listens to every campsite. Call remove() when the screen goes away.
+     * US 03.04.01 and US 03.03.01 read the campsites, US 03.06.01 reads their images.
+     */
     fun listenCampsites(
         onResult: (List<Campsite>) -> Unit,
         onError: (Exception) -> Unit,
@@ -248,7 +254,7 @@ class AdminRepository(
     }
 
 
-    // US 03.05.01
+    /** US 03.05.01: listens to every profile. Call remove() when the screen goes away. */
     fun listenProfiles(
         onResult: (List<ProfileSummary>) -> Unit,
         onError: (Exception) -> Unit,
@@ -270,15 +276,15 @@ class AdminRepository(
             )
         }
 
-    // US 03.01.01
+    /** US 03.01.01: deletes the campsite's document. */
     fun deleteCampsite(campsiteId: String, onDone: (Result<Unit>) -> Unit) =
         finish(db.collection("campsites").document(campsiteId).delete(), onDone)
 
-    // US 03.02.01: removes the profile document. The sign-in account itself stays.
+    /** US 03.02.01: removes the profile document. The sign-in account itself stays. */
     fun deleteProfile(userId: String, onDone: (Result<Unit>) -> Unit) =
         finish(db.collection("users").document(userId).delete(), onDone)
 
-    // US 03.03.01: takes the image off the campsite
+    /** US 03.03.01: takes the image off the campsite. */
     fun removeImage(campsiteId: String, url: String, onDone: (Result<Unit>) -> Unit) =
         finish(
             db.collection("campsites").document(campsiteId)
@@ -286,7 +292,7 @@ class AdminRepository(
             onDone,
         )
 
-    // US 03.07.01: deletes the owner's profile, campsites and lotteries
+    /** US 03.07.01: deletes the owner's profile, campsites and lotteries. */
     fun removeOwner(ownerId: String, onDone: (Result<Unit>) -> Unit) {
         if (ownerId.isBlank()) {
             onDone(Result.failure(Exception("This campsite has no owner id")))
@@ -312,6 +318,7 @@ class AdminRepository(
             .addOnFailureListener { onDone(Result.failure(it)) }
     }
 
+    /** Reports to [onDone] whether [task] worked. */
     private fun finish(task: com.google.android.gms.tasks.Task<Void>, onDone: (Result<Unit>) -> Unit) {
         task.addOnSuccessListener { onDone(Result.success(Unit)) }
             .addOnFailureListener { onDone(Result.failure(it)) }

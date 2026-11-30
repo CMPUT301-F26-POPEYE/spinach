@@ -69,8 +69,10 @@ private enum class AdminScreen(val label: String) {
     Logs("Logs"),
 }
 
-// The admin side of the app. Show it only to a user for whom AdminRepository.isAdmin is true.
-// US 03.01.01 to 03.08.01, 03.12.01. US 03.11.01 is the switch in MainActivity back to the owner screens.
+/**
+ * The admin side of the app. Show it only to a user for whom AdminRepository.isAdmin is true.
+ * US 03.01.01 to 03.08.01, 03.12.01. US 03.11.01 is the switch in MainActivity back to the owner screens.
+ */
 @Composable
 fun AdminApp(modifier: Modifier = Modifier) {
     var screen by remember { mutableStateOf(AdminScreen.Campsites) }
@@ -97,6 +99,7 @@ fun AdminApp(modifier: Modifier = Modifier) {
     }
 }
 
+/** The icon on this screen's tab. */
 private fun AdminScreen.icon(): AppIcon = when (this) {
     AdminScreen.Campsites -> AppIcon.Drawable(R.drawable.ic_tent)
     AdminScreen.Profiles -> AppIcon.Vector(Icons.Filled.Person)
@@ -105,7 +108,7 @@ private fun AdminScreen.icon(): AppIcon = when (this) {
     AdminScreen.Logs -> AppIcon.Vector(Icons.AutoMirrored.Filled.List)
 }
 
-// US 03.08.01 and US 03.12.01
+/** US 03.08.01 and US 03.12.01: switches between the notification log and the message log. */
 @Composable
 private fun AdminLogsScreen(modifier: Modifier = Modifier) {
     var showMessages by remember { mutableStateOf(false) }
@@ -134,6 +137,7 @@ private fun AdminLogsScreen(modifier: Modifier = Modifier) {
     }
 }
 
+/** Asks the admin to confirm before something is removed. */
 @Composable
 private fun ConfirmDialog(
     title: String,
@@ -151,6 +155,7 @@ private fun ConfirmDialog(
     )
 }
 
+/** The search field above the admin lists. */
 @Composable
 private fun SearchBox(query: String, onChange: (String) -> Unit) {
     OutlinedTextField(
@@ -165,6 +170,7 @@ private fun SearchBox(query: String, onChange: (String) -> Unit) {
     )
 }
 
+/** A line of text on an admin screen. Errors use the theme's error colour. */
 @Composable
 private fun ScreenMessage(text: String, isError: Boolean = false) {
     Text(
@@ -174,9 +180,13 @@ private fun ScreenMessage(text: String, isError: Boolean = false) {
     )
 }
 
+/** What the admin chose to do with a campsite, while waiting for them to confirm it. */
 private enum class CampsiteAction { REMOVE_CAMPSITE, REMOVE_OWNER }
 
-// US 03.04.01 browse, US 03.01.01 remove a campsite, US 03.07.01 remove an owner
+/**
+ * The admin's list of campsites.
+ * US 03.04.01 browse, US 03.01.01 remove a campsite, US 03.07.01 remove an owner.
+ */
 @Composable
 private fun AdminCampsitesScreen(modifier: Modifier = Modifier) {
     var campsites by remember { mutableStateOf<List<Campsite>>(emptyList()) }
@@ -261,7 +271,7 @@ private fun AdminCampsitesScreen(modifier: Modifier = Modifier) {
     }
 }
 
-// US 03.05.01 browse, US 03.02.01 remove
+/** The admin's list of profiles. US 03.05.01 browse, US 03.02.01 remove. */
 @Composable
 private fun AdminProfilesScreen(modifier: Modifier = Modifier) {
     var profiles by remember { mutableStateOf<List<ProfileSummary>>(emptyList()) }
@@ -325,7 +335,10 @@ private fun AdminProfilesScreen(modifier: Modifier = Modifier) {
     }
 }
 
-// US 03.06.01 browse, US 03.03.01 remove. The address is shown too, for images that can't be loaded.
+/**
+ * The admin's list of campsite images. US 03.06.01 browse, US 03.03.01 remove.
+ * The address is shown too, for images that can't be loaded.
+ */
 @Composable
 private fun AdminImagesScreen(modifier: Modifier = Modifier) {
     var campsites by remember { mutableStateOf<List<Campsite>>(emptyList()) }
@@ -398,7 +411,7 @@ private fun AdminImagesScreen(modifier: Modifier = Modifier) {
     }
 }
 
-// US 03.08.01
+/** US 03.08.01: the log of every notification. */
 @Composable
 private fun AdminNotificationsScreen(modifier: Modifier = Modifier) {
     var notifications by remember { mutableStateOf<List<Notification>>(emptyList()) }
@@ -443,7 +456,7 @@ private fun AdminNotificationsScreen(modifier: Modifier = Modifier) {
     }
 }
 
-// US 03.12.01
+/** US 03.12.01: the log of every message. */
 @Composable
 private fun AdminMessagesScreen(modifier: Modifier = Modifier) {
     var messages by remember { mutableStateOf<List<Message>>(emptyList()) }

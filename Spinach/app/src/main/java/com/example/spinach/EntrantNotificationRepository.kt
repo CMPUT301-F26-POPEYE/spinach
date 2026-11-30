@@ -51,6 +51,7 @@ class EntrantNotificationRepository(
     }
 
     companion object {
+        /** Name of the Firestore collection of notifications. */
         private const val NOTIFICATIONS = "notifications"
     }
 }

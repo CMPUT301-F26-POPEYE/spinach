@@ -98,7 +98,7 @@ fun OwnerMessagesContent(
     }
 }
 
-// One message: the campsite it is about, when it was sent and the text
+/** One message: the campsite it is about, when it was sent and the text. */
 @Composable
 private fun MessageCard(message: Message) {
     SpinachCard(
@@ -124,6 +124,7 @@ private fun MessageCard(message: Message) {
     }
 }
 
+/** Android Studio preview: owner messages, with sample data. */
 @Preview(showBackground = true)
 @Composable
 private fun OwnerMessagesPreview() {

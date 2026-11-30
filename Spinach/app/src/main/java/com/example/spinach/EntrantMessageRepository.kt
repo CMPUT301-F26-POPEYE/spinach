@@ -19,6 +19,7 @@ import com.google.firebase.firestore.ListenerRegistration
 class EntrantMessageRepository(
     db: FirebaseFirestore = FirebaseFirestore.getInstance(),
 ) {
+    /** The Firestore collection of messages. */
     private val messages = db.collection("messages")
 
     /**

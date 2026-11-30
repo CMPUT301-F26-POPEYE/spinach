@@ -7,11 +7,15 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Tests the rules for reservations, messages, notifications, campsite rules and the admin lists. */
 class OwnerExtrasTest {
 
+    /** One day in milliseconds. */
     private val day = ReservationQueries.DAY_MILLIS
+    /** A fixed day used as today, so the tests do not depend on the real date. */
     private val today = 100 * day
 
+    /** A reservation, where a test sets only what it needs. */
     private fun reservation(
         id: String = "r",
         status: ReservationStatus = ReservationStatus.ACTIVE,
@@ -26,7 +30,7 @@ class OwnerExtrasTest {
         createdAt = createdAt,
     )
 
-    // US 02.07.03
+    /** Cancelled keeps only cancelled newest first (US 02.07.03). */
     @Test
     fun cancelledKeepsOnlyCancelledNewestFirst() {
         val list = listOf(
@@ -38,6 +42,7 @@ class OwnerExtrasTest {
         assertEquals(listOf("c", "a"), ReservationQueries.cancelled(list).map { it.id })
     }
 
+    /** Rejected keeps only rejected. */
     @Test
     fun rejectedKeepsOnlyRejected() {
         val list = listOf(
@@ -47,80 +52,88 @@ class OwnerExtrasTest {
         assertEquals(listOf("a"), ReservationQueries.rejected(list).map { it.id })
     }
 
-    // US 02.08.01
+    /** Upcoming active can be rejected (US 02.08.01). */
     @Test
     fun upcomingActiveCanBeRejected() {
         assertTrue(ReservationQueries.canReject(reservation(), today))
     }
 
+    /** Past reservation cannot be rejected. */
     @Test
     fun pastReservationCannotBeRejected() {
         assertFalse(ReservationQueries.canReject(reservation(dates = listOf(today - 3 * day)), today))
     }
 
+    /** Cancelled reservation cannot be rejected. */
     @Test
     fun cancelledReservationCannotBeRejected() {
         assertFalse(ReservationQueries.canReject(reservation(status = ReservationStatus.CANCELLED), today))
     }
 
+    /** Rejected dates are freed for booked dates. */
     @Test
     fun rejectedDatesAreFreedForBookedDates() {
         val list = listOf(reservation(status = ReservationStatus.REJECTED))
         assertTrue(ReservationQueries.bookedDates(list, "", today).isEmpty())
     }
 
-    // US 02.12.01
+    /** Blank message is rejected (US 02.12.01). */
     @Test
     fun blankMessageIsRejected() {
         assertNotNull(MessageRules.error("   "))
         assertNull(MessageRules.error("See you Friday"))
     }
 
+    /** Owner can only message own reservations. */
     @Test
     fun ownerCanOnlyMessageOwnReservations() {
         assertTrue(MessageRules.canMessage(reservation(), "owner"))
         assertFalse(MessageRules.canMessage(reservation(), "someone-else"))
     }
 
+    /** Cannot message a reservation without an entrant or id. */
     @Test
     fun cannotMessageAReservationWithoutAnEntrantOrId() {
         assertFalse(MessageRules.canMessage(Reservation(id = "r", ownerId = "owner"), "owner"))
         assertFalse(MessageRules.canMessage(Reservation(ownerId = "owner", entrantId = "e"), "owner"))
     }
 
+    /** Messages are newest first. */
     @Test
     fun messagesAreNewestFirst() {
         val list = listOf(Message(id = "old", createdAt = 1), Message(id = "new", createdAt = 9))
         assertEquals(listOf("new", "old"), MessageRules.newestFirst(list).map { it.id })
     }
 
-    // US 02.10.02 and US 03.08.01
+    /** Notifications are newest first (US 02.10.02 and US 03.08.01). */
     @Test
     fun notificationsAreNewestFirst() {
         val list = listOf(Notification(id = "old", createdAt = 1), Notification(id = "new", createdAt = 9))
         assertEquals(listOf("new", "old"), NotificationRules.newestFirst(list).map { it.id })
     }
 
-    // US 02.11.01
+    /** No rules needs no confirmation (US 02.11.01). */
     @Test
     fun noRulesNeedsNoConfirmation() {
         assertTrue(RulesPolicy.canConfirm("", false))
         assertTrue(RulesPolicy.canConfirm("   ", false))
     }
 
+    /** Rules need the box ticked. */
     @Test
     fun rulesNeedTheBoxTicked() {
         assertFalse(RulesPolicy.canConfirm("No fires", false))
         assertTrue(RulesPolicy.canConfirm("No fires", true))
     }
 
+    /** Rules have a length limit. */
     @Test
     fun rulesHaveALengthLimit() {
         assertNull(RulesPolicy.error("a".repeat(RulesPolicy.MAX_LENGTH)))
         assertNotNull(RulesPolicy.error("a".repeat(RulesPolicy.MAX_LENGTH + 1)))
     }
 
-    // US 03.03.01 and US 03.06.01
+    /** Images are listed with their campsite (US 03.03.01 and US 03.06.01). */
     @Test
     fun imagesAreListedWithTheirCampsite() {
         val a = Campsite(id = "c1", name = "Lakeside", images = mutableListOf("u1", "", "u2"))
@@ -130,6 +143,7 @@ class OwnerExtrasTest {
         assertTrue(images.all { it.campsiteId == "c1" && it.campsiteName == "Lakeside" })
     }
 
+    /** Search matches any field ignoring case. */
     @Test
     fun searchMatchesAnyFieldIgnoringCase() {
         assertTrue(AdminRules.matches("", "anything"))

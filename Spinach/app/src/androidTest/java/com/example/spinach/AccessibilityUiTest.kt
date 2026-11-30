@@ -32,24 +32,29 @@ import org.junit.runner.RunWith
 
 // This code was produced partly by Claude Opus 5.5, 29/11/2026 over the prompt "build the accessibility menu (#95)"
 
-// US 01.15.01
+/** Tests the accessibility page on a device (US 01.15.01). */
 @RunWith(AndroidJUnit4::class)
 class AccessibilityUiTest {
 
+    /** Shows the screens and taps on them. */
     @get:Rule
     val compose = createComposeRule()
 
+    /** The settings the page is using now. */
     private var settings by mutableStateOf(AccessibilitySettings())
 
+    /** Shows the accessibility page in the app's theme. */
     private fun showMenu() = compose.setContent {
         SpinachTheme(accessibility = settings) {
             AccessibilityContent(settings = settings, status = "", onChange = { settings = it })
         }
     }
 
+    /** Scrolls to a control and taps it. */
     private fun tap(description: String) =
         compose.onNodeWithContentDescription(description, substring = true).performScrollTo().performClick()
 
+    /** Every control changes its setting and reset puts them back. */
     @Test
     fun everyControlChangesItsSettingAndResetPutsThemBack() {
         showMenu()
@@ -66,7 +71,10 @@ class AccessibilityUiTest {
         compose.onNodeWithContentDescription("Reduce motion", substring = true).assertIsOff()
     }
 
-    // The smallest text makes the smallest controls
+    /**
+     * Every control has a description and is at least 48dp.
+     * The smallest text makes the smallest controls.
+     */
     @Test
     fun everyControlHasADescriptionAndIsAtLeast48dp() {
         settings = AccessibilitySettings(textSize = TextSize.SMALL)
@@ -80,7 +88,10 @@ class AccessibilityUiTest {
         }
     }
 
-    // Dialogs are separate windows, so check they change too, and without being reopened
+    /**
+     * Settings reach screens and dialogs straight away.
+     * Dialogs are separate windows, so check they change too, and without being reopened.
+     */
     @Test
     fun settingsReachScreensAndDialogsStraightAway() {
         var screenSize = 0f

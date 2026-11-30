@@ -84,7 +84,9 @@ class AccountRepository(
     }
 
     companion object {
+        /** Whether the current login used a password. Not saved, so it is false again after a restart. */
         private var passwordEntered = false
+        /** Name of the Firestore collection that lists the admins. */
         private const val ADMINS = "admins"
 
         /** Turns a failed task's exception into text to show the user. */
