@@ -1,3 +1,41 @@
+# Spinach
+
+An Android app for booking campsites by lottery, built for CMPUT 301 (Fall 2026).
+
+Campsite owners list their campsites and run lotteries for a booking period. Entrants join a lottery's waiting list, and when registration closes, winners are drawn at random and can reserve their dates. Admins moderate campsites, profiles, images, reviews and messages.
+
+## Features
+
+**Entrants**
+- Search and filter campsites, view their details, or open one by scanning its QR code
+- Join or leave a lottery's waiting list
+- See lottery results, then reserve dates or decline
+- View, cancel and download (CSV) reservations
+- Rate and review campsites
+- Read notifications and message campsite owners
+- Edit their profile and photo, turn notifications off, or delete their account
+
+**Owners**
+- Register and edit campsites, with rules, photos and a QR code
+- Create lotteries, including shared lotteries with other owners
+- See waiting lists, booked dates and reservations, and reject reservations
+- Notify a lottery's waiting list and message entrants
+
+**Admins**
+- Browse and remove campsites, profiles and images
+- Remove ratings and reviews that break the app's policy
+- Review logs of all notifications and messages
+
+One account can hold several roles and switch between them.
+
+## Tech stack
+
+- Kotlin and Jetpack Compose (Material 3), min SDK 24, target SDK 37
+- Firebase Authentication (username and password)
+- Cloud Firestore for all data, protected by `firestore.rules`
+- Google code scanner (Play services) for QR codes
+- JUnit for unit tests, and the Firebase emulator for security rules tests
+- 
 There is no separate server. The app talks to Firebase directly, and the security rules decide who can read or change each document.
 
 ## Getting started
